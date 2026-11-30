@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Sqms.Core.Enums;
 
 namespace Sqms.Core.Models;
@@ -5,7 +6,10 @@ namespace Sqms.Core.Models;
 public class Query
 {
     public int Id { get; set; }
+    [MaxLength(200)]
     public string Title { get; set; } = string.Empty;
+
+    [MaxLength(4000)]
     public string Description { get; set; } = string.Empty;
     public QueryStatus Status { get; set; } = QueryStatus.Submitted;
     public QueryPriority Priority { get; set; }

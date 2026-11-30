@@ -19,6 +19,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(modelBuilder);
 
+        // Names must be unique so the admin cannot create duplicates.
+        modelBuilder.Entity<Department>().HasIndex(d => d.Name).IsUnique();
+        modelBuilder.Entity<QueryCategory>().HasIndex(c => c.Name).IsUnique();
+
         // Restrict on all Query -> user/department/category FKs: a query can reach
         // ApplicationUser through three paths (Student, AssignedStaff, and via
         // QueryResponse.Responder), and SQL Server rejects multiple cascade paths
