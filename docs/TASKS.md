@@ -45,7 +45,7 @@
 [x] RefreshTokens entity + migration
 [x] JWT setup, TokenService, login
 [x] Refresh with rotation and reuse detection, logout
-[ ] 401/403 for /api paths
+[x] 401/403 for /api paths
 
 ## Phase 8: API endpoints
 [ ] DTOs

@@ -641,6 +641,40 @@ Test refresh tokens deleted and sara re-activated afterwards.
 
 Test tokens deleted and users restored afterwards.
 
+## 2p. Phase 7 task 4: 401/403 for /api paths (`Sqms.Api/Program.cs`)
+
+### What changed
+| Piece | Effect |
+|---|---|
+| `JwtBearerEvents.OnChallenge` | 401 with `application/problem+json`: "access token required" (none sent), "invalid", or "expired, use /api/auth/refresh"; keeps `WWW-Authenticate: Bearer`. |
+| `JwtBearerEvents.OnForbidden` | 403 with ProblemDetails "Your role is not allowed to use this endpoint." |
+| `AddProblemDetails` + `UseStatusCodePages` | Other empty error responses (404 unknown route, 405 wrong method) become ProblemDetails JSON. |
+| `UseExceptionHandler` | Unhandled exception -> 500 ProblemDetails, without the exception message. |
+| Removed `UseHttpsRedirection` | The API never answers with a redirect. |
+
+### Why it is built this way (viva)
+- **Never a redirect**: the API has no cookie authentication, so there is no login page to
+  redirect to; 401 means "log in / send a token", 403 means "logged in, but your role may not".
+- **JSON bodies** let the client (and Postman tests) check *why* a request failed, not only the
+  status code; all errors share one shape (ProblemDetails, RFC 9457).
+- **No HTTPS redirect for an API**: by the time a client gets a 307 it has already sent its token
+  over plain HTTP, and many API clients do not follow redirects (Microsoft's guidance). In
+  production the API would listen on HTTPS only.
+- **Ownership is still 404, not 403** (CLAUDE.md): 403 is only for "this role may not use this
+  endpoint"; someone else's query will return 404 in Phase 8.
+
+### Tests run (with a temporary admin-only test controller, deleted afterwards)
+| Check | Result |
+|---|---|
+| No token / garbage token / expired token / logout without token | 401 `application/problem+json` with the matching detail, `WWW-Authenticate: Bearer`, no `Location` |
+| Student token on an admin-only endpoint | 403 ProblemDetails |
+| Admin token on it | 200 |
+| Unknown route / GET on the login route | 404 / 405 ProblemDetails |
+| Empty login body / malformed JSON | 400 ProblemDetails with errors |
+| Exception in an action | 500 ProblemDetails; the exception message is not in the body |
+| Login, `/me` with a valid token | Still 200 |
+| After deleting the test controller | Its routes return 404 |
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.
