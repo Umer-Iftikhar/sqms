@@ -18,11 +18,11 @@ const CONTENT_W = 9026; // A4 width 11906 - 2 x 1440 margins (DXA)
 let missingShots = [];
 
 // Cover-page authors come from docs/report/authors.json (git-ignored, so names and
-// registration numbers are not published). Format: [{"name": "...", "regNo": "..."}]
+// enrollment numbers are not published). Format: [{"name": "...", "enrollmentNo": "..."}]
 const authorsFile = path.join(repo, 'docs', 'report', 'authors.json');
 const authors = fs.existsSync(authorsFile)
   ? JSON.parse(fs.readFileSync(authorsFile, 'utf8'))
-  : [{ name: '[Name]', regNo: '[Registration No.]' }];
+  : [{ name: '[Name]', enrollmentNo: '[Enrollment No.]' }];
 
 // ---------- helpers ----------
 const P = (text, opts = {}) => new Paragraph({
@@ -122,8 +122,8 @@ const cover = [
   new Table({
     width: { size: 6000, type: WidthType.DXA }, columnWidths: [3400, 2600], alignment: AlignmentType.CENTER,
     rows: [
-      ['Name', 'Registration No.'],
-      ...authors.map(a => [a.name, a.regNo]),
+      ['Name', 'Enrollment No.'],
+      ...authors.map(a => [a.name, a.enrollmentNo]),
     ].map((r, i) => new TableRow({ children: r.map((t, j) => new TableCell({
       borders, width: { size: [3400, 2600][j], type: WidthType.DXA },
       shading: i === 0 ? { fill: '1F3A68', type: ShadingType.CLEAR, color: 'auto' } : undefined,
@@ -210,7 +210,7 @@ const features = [
   spacer(),
   H2('2.5 Validation and security (brief 8)'),
   ...bullets([
-    [B('Data annotations on every form model: '), 'Required, StringLength, EmailAddress, Compare (password confirmation), plus role-dependent rules with IValidatableObject (registration number required for students, department required for staff). Messages are shown under each field. There is no free-typed number in any form (numbers are chosen from dropdowns), so Range was not needed; invalid enum values are rejected by model binding and again by the service.'],
+    [B('Data annotations on every form model: '), 'Required, StringLength, EmailAddress, Range, Compare (password confirmation), plus role-dependent rules with IValidatableObject (registration number required for students, department required for staff). Range(1, int.MaxValue) on the category and department ids rejects a forged 0 or negative id before any database lookup. Messages are shown under each field and checked in the browser too (jQuery validation). Invalid enum values are rejected by model binding and again by the service.'],
     [B('ModelState.IsValid '), 'is checked in every POST action that receives input (22 POST actions; Logout takes no input).'],
     [B('[ValidateAntiForgeryToken] '), 'on all 22 POST actions; all forms are built with tag helpers so the token is added automatically.'],
     [B('Ownership: '), 'a student changing the id in the URL gets 404 for any query that is not theirs; staff get 404 for any query outside their department.'],

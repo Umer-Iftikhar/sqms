@@ -25,6 +25,6 @@ node docs\report\tools\er.js $env:TEMP\er.html
 Word may report "object disconnected" after the PDF export; the document is saved before that.
 
 ## Cover page authors
-Names and registration numbers are read from `docs/report/authors.json`, which is
+Names and enrollment numbers are read from `docs/report/authors.json`, which is
 git-ignored so they are not published. Format:
-`[{ "name": "...", "regNo": "..." }]`. Without the file, the cover shows placeholders.
+`[{ "name": "...", "enrollmentNo": "..." }]`. Without the file, the cover shows placeholders.

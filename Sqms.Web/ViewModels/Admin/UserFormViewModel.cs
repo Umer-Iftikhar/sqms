@@ -28,6 +28,8 @@ public abstract class UserFormViewModel : IValidatableObject
     public string Role { get; set; } = Roles.Student;
 
     // Required for staff only (checked in Validate below; AdminService checks it again).
+    // Range only applies when a value is given (null passes), so it stays optional.
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a valid department.")]
     [Display(Name = "Department")]
     public int? DepartmentId { get; set; }
 

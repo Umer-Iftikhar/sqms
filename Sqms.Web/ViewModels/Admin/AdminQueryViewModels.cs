@@ -66,7 +66,9 @@ public class AdminQueryDetailsViewModel
 // Department chosen in the assign/reassign form.
 public class AssignViewModel
 {
+    // Range: ids start at 1; a forged 0 or negative value is rejected before any lookup.
     [Required(ErrorMessage = "Please select a department.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a valid department.")]
     [Display(Name = "Department")]
     public int? DepartmentId { get; set; }
 }

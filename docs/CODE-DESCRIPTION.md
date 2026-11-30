@@ -492,6 +492,23 @@ Query rows restored and the temporary staff user deleted afterwards.
 | Real `SqmsDB` | Untouched (5 users, 5 queries, 5 responses); test database dropped |
 | Api `secrets.json` | Contains only `Jwt:Key`, 88 chars, not the sample, stored outside the repo |
 
+## 2l. Phase 6: `[Range]` on id fields
+
+The brief (section 8) lists `Range` among the data annotations. Added
+`[Range(1, int.MaxValue)]` where an id comes from a dropdown: database ids start at 1,
+so a forged `0` or negative value is rejected with a field message before any lookup
+(the service still checks that the row exists).
+
+| View model | Field | Message |
+|---|---|---|
+| `QueryCreateViewModel` (also Edit) | `CategoryId` | "Please select a valid category." |
+| `AssignViewModel` | `DepartmentId` | "Please select a valid department." |
+| `UserFormViewModel` (Add/Edit user) | `DepartmentId` (optional: `null` passes Range) | "Please select a valid department." |
+
+Tests: `0` and `-5` rejected on create/edit query, assign and create staff (nothing saved);
+`data-val-range` rendered for client-side validation on all three forms; valid category,
+a student with no department, and the empty-category message still work.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.

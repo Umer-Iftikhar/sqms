@@ -12,7 +12,10 @@ public class QueryCreateViewModel
     [StringLength(200, ErrorMessage = "Title can be at most 200 characters.")]
     public string Title { get; set; } = string.Empty;
 
+    // Range: database ids start at 1, so 0 or a negative (forged) value is rejected here,
+    // before any lookup. The service still checks that the category exists.
     [Required(ErrorMessage = "Please select a category.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a valid category.")]
     [Display(Name = "Category")]
     public int? CategoryId { get; set; }   // nullable so "-- select --" fails [Required]
 
