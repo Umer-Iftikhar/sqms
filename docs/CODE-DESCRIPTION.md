@@ -1,7 +1,9 @@
-# SQMS code description (Phases 1-2)
+# SQMS code description (Phases 1-3)
 
 What has been built so far, where it lives, and why it was done this way.
-Status: Phase 1 (Core) and Phase 2 (MVC auth) complete. Builds with 0 errors / 0 warnings.
+Status: Phase 1 (Core), Phase 2 (MVC auth) and Phase 3 (MVC student) complete.
+Builds with 0 errors / 0 warnings. Phases 4-10 not started (no Admin/Staff
+controllers, Api still has the template WeatherForecast controller).
 
 ## 1. Phase 1: Core
 
@@ -82,6 +84,86 @@ Passwords are hashed by Identity's `UserManager`.
   role badge, logout button, TempData success/error alerts.
 - Template Privacy page removed.
 
+## 2b. Phase 3: MVC student (`Sqms.Web`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Controllers/QueriesController.cs` | Student area. `[Authorize(Roles = Student)]` on the class, so staff/admin get Access Denied and anonymous users go to Login. |
+| `ViewModels/Queries/QueryCreateViewModel.cs` | Create form: Title (200), CategoryId (nullable so "-- select --" fails `[Required]`), Description (4000), Priority. `Categories` dropdown is `[ValidateNever]`. |
+| `ViewModels/Queries/QueryEditViewModel.cs` | Inherits the create model and adds `Id`, so the validation rules exist in one place. |
+| `ViewModels/Queries/QueryListItemViewModel.cs` | One row of "My Queries": title, category, department (null = "Not assigned yet"), priority, status, date. |
+| `ViewModels/Queries/QueryDetailsViewModel.cs` | Query + conversation + reply form. `CanReply/CanClose/CanReopen/CanEditOrDelete` only decide which buttons are **shown**. |
+| `ViewModels/Queries/ReplyViewModel.cs` | Follow-up message (required, max 4000). |
+| `Views/Queries/Index, Create, Edit, Details.cshtml` | Bootstrap pages. Details shows the conversation ("You" vs staff name), Edit/Delete only while Submitted, Close/Reopen only while Resolved. |
+| `Views/Shared/_StatusBadge.cshtml` | One badge colour per status, reused by every list/details page (will be reused by Staff and Admin). |
+
+### Actions
+| Action | Verb | What it does | Failure handling |
+|---|---|---|---|
+| `Index` | GET | `QueryService.GetListAsync` (student sees own queries only), newest first | - |
+| `Create` | GET/POST | Validates, then `CreateAsync`. Status, owner and date are set by the service, never taken from the form | Invalid -> form again with message |
+| `Details` | GET | `GetDetailsAsync`; internal notes already removed in SQL | Not own / missing -> 404 |
+| `Edit` | GET/POST | Only while Submitted; `UpdateAsync` re-checks owner + status | Not own -> 404; not Submitted -> redirect with error |
+| `Delete` | POST only | `DeleteAsync`; browser `confirm()` is only a UX guard | Not own -> 404; not Submitted -> error |
+| `Reply` | POST | `[Bind(Prefix = "Reply")]` because fields are named `Reply.Message`; `isInternalNote` hard-coded `false` | Empty -> details page with message; Closed -> error |
+| `Close` | POST | Resolved -> Closed | Wrong state -> error |
+| `Reopen` | POST | Resolved -> InProgress, once only (`WasReopened`) | Second reopen -> "already been reopened once" |
+
+Every POST has `[ValidateAntiForgeryToken]` and checks `ModelState` where a form
+model is posted. The id always comes from the URL, not a hidden field.
+
+### Why it is built this way (viva)
+- **The controller does not check ownership itself.** `QueryService` only finds
+  queries the caller may see; anything else comes back as NotFound, and the
+  controller returns 404. One rule, one place, also reused by the API.
+- **Buttons hidden AND rules enforced on POST.** Hiding a button is only UX; a
+  hand-crafted POST is still rejected by the service (tested below).
+- **Delete is POST, not a GET link**, so a crawler or prefetch can never delete data.
+- **Dropdown refilled after a failed POST**: select lists are not posted back.
+- **Dates stored in UTC**, shown with `ToLocalTime()`.
+- **`white-space: pre-wrap`** keeps the student's line breaks; Razor still HTML-encodes
+  the text (no XSS).
+
+### Tests run (HttpClient script against the running app, ali and sara)
+| Check | Result |
+|---|---|
+| ali's list / sara's list | ali sees 1, 2, 5; sara sees 3, 4 (own only) |
+| Empty create form | 200, "Title is required.", "Please select a category." |
+| ali creates a query | 302 to Details of the new id |
+| sara GET Details / Edit of ali's query | 404 / 404 |
+| sara POST Edit / Reply / Close / Reopen / Delete on ali's query | 404 on all five |
+| Non-existent id | 404 (same answer as someone else's: ids cannot be probed) |
+| Staff opens `/Queries` | 302 to Access Denied |
+| Anonymous opens `/Queries` | 302 to Login |
+| ali edits own Submitted query | Saved, new title shown |
+| Empty reply | "Message is required." shown under the box |
+| Reply | Appears in conversation |
+| Close while Submitted (forged POST) | Rejected: "You can only close or reopen a Resolved query." |
+| POST Delete without antiforgery token | 400 |
+| ali deletes own Submitted query | 302 to list, Details then 404 |
+| Edit / Delete on a Resolved query | Redirected back with error |
+| Reopen Resolved query | Status InProgress, `WasReopened = 1` |
+| Resolved again, reopen again (forged POST) | Rejected: "already been reopened once"; button replaced by "(already reopened once)" |
+| Close Resolved query | Status Closed |
+| Reply on Closed query (forged POST) | Rejected: "not allowed on a Closed query" |
+| Internal note on query 3 | 3 responses in DB, sara sees 2 (note filtered) |
+| Title 201 / description 4001 / reply 4001 chars (create and edit) | Rejected with the "at most N characters" message |
+| Title exactly 200 + description exactly 4000 | Accepted (limits are inclusive) |
+| Whitespace-only title | "Title is required." |
+| Forged `CategoryId=999` (create and edit) | Rejected by service: "The selected category does not exist."; query 1 unchanged |
+| Forged `Priority=7` / `Priority=abc` | Rejected by MVC's enum model binder ("The value '7' is invalid.") before the service runs; the service's `Enum.IsDefined` check stays as a second layer (the API relies on it) |
+| Newly registered student | Gets role Student, empty "My Queries", can create, view and reply on own query, logs out/in and still sees it |
+| New student vs ali's query (GET / POST Delete), ali vs new student's query | 404 both ways |
+
+Still to check: client-side validation and look of the pages in a real browser;
+reopen with a real staff "resolve" (after Phase 5); admin assigning while the student
+has the Edit form open (after Phase 4).
+
+Test queries and the registered test student were deleted, and seeded query 4 was reset to Resolved / not reopened
+afterwards. (The "Smoke test" query id 5, Closed and reopened, is left over from an
+earlier session.)
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.
@@ -111,6 +193,10 @@ Passwords are hashed by Identity's `UserManager`.
 Test accounts created during testing were deleted afterwards.
 
 ## 5. Known notes
-- Menu links for Queries / Staff / Admin pages return 404 until Phases 3-5.
+- Menu links for Staff / Admin pages return 404 until Phases 4-5.
+- Phase 3 code is still uncommitted.
+- `docs/CODE-EXPLANATION.md` (untracked) is an older long-form walkthrough
+  frozen at commit `b9fd4d5`; this file is the current one.
+- On this machine Git Bash hits fork errors under load; run test scripts from PowerShell.
 - `dotnet-ef` tool is 9.0.17 (packages are EF Core 10). It works but warns;
   `dotnet tool update -g dotnet-ef` removes the warning.

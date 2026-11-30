@@ -8,22 +8,22 @@
 ## Phase 1: Core
 [x] Enums and models (incl. WasReopened)
 [x] ApplicationUser + ApplicationDbContext (relationships, Restrict deletes)
-[ ] First migration, update database
-[ ] DbSeeder (roles, admin, departments, categories, demo users and queries)
-[ ] CurrentUser, ServiceResult
-[ ] QueryService (visibility, ownership, transitions, replies)
+[x] First migration, update database
+[x] DbSeeder (roles, admin, departments, categories, demo users and queries)
+[x] CurrentUser, ServiceResult
+[x] QueryService (visibility, ownership, transitions, replies)
 
 ## Phase 2: MVC auth
-[ ] Identity setup in Web, cookie paths
-[ ] Register (student), login, logout, access denied
-[ ] IsActive check at login
-[ ] _Layout with role-based menu
+[x] Identity setup in Web, cookie paths
+[x] Register (student), login, logout, access denied
+[x] IsActive check at login
+[x] _Layout with role-based menu
 
 ## Phase 3: MVC student
-[ ] Create, my list, details + conversation
-[ ] Follow-up, close, reopen once
-[ ] Edit/delete while Submitted
-[ ] Ownership checks tested with a second student
+[x] Create, my list, details + conversation
+[x] Follow-up, close, reopen once
+[x] Edit/delete while Submitted
+[x] Ownership checks tested with a second student
 
 ## Phase 4: MVC admin
 [ ] User management, staff-to-department
