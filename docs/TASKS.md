@@ -42,7 +42,7 @@
 [ ] Screenshots per role, ER diagram, MVC report
 
 ## Phase 7: API auth
-[ ] RefreshTokens entity + migration
+[x] RefreshTokens entity + migration
 [ ] JWT setup, TokenService, login
 [ ] Refresh with rotation and reuse detection, logout
 [ ] 401/403 for /api paths

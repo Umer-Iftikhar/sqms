@@ -509,6 +509,36 @@ Tests: `0` and `-5` rejected on create/edit query, assign and create staff (noth
 `data-val-range` rendered for client-side validation on all three forms; valid category,
 a student with no department, and the empty-category message still work.
 
+## 2m. Phase 7 task 1: RefreshTokens entity + migration (`Sqms.Core`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Models/RefreshToken.cs` | `Id, UserId, TokenHash, CreatedOn, ExpiresOn, RevokedOn?, ReplacedByTokenHash?` (ARCHITECTURE 2) + computed `IsActive` (not revoked, not expired). |
+| `Data/ApplicationDbContext.cs` | `DbSet<RefreshToken>`; unique index on `TokenHash`; FK to user with Cascade; `IsActive` ignored (not a column). |
+| `Data/Migrations/..._AddRefreshTokens.cs` | Creates only the new table, its FK and two indexes; no existing table changes. Applied to SqmsDB. |
+
+### Why it is built this way (viva)
+- **Only the SHA-256 hash is stored** (64 hex chars): the token goes to the client once and is
+  never saved, so someone who reads the database cannot use the tokens.
+- **Unique index on `TokenHash`**: refresh looks a token up by its hash (fast), and two rows can
+  never share a hash.
+- **`RevokedOn` + `ReplacedByTokenHash`** record rotation: each refresh revokes the old row and
+  points to its replacement. Presenting an already-revoked token means it was stolen, so the
+  user's whole token chain is revoked (Phase 7 task 3).
+- **Cascade from user to tokens**: deleting a user removes their tokens. It is the only path
+  from AspNetUsers to this table, so SQL Server's multiple-cascade-path rule is not hit
+  (unlike Queries, which use Restrict).
+
+### Tests run
+| Check | Result |
+|---|---|
+| Migration history | `InitialCreate`, `AddRefreshTokens` |
+| Table columns / FK / indexes in SqmsDB | As designed (`nvarchar(64)` hashes, FK Cascade, unique `IX_RefreshTokens_TokenHash`, `IX_RefreshTokens_UserId`) |
+| Insert the same hash twice (in a rolled-back transaction) | Refused by the unique index |
+| Delete a user who has 2 tokens (rolled back) | Tokens 2 -> 0 (cascade) |
+| Existing data | Unchanged (5 users, 4 queries, 4 responses); MVC app starts, admin and student pages load |
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.

@@ -14,6 +14,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<QueryCategory> QueryCategories => Set<QueryCategory>();
     public DbSet<Query> Queries => Set<Query>();
     public DbSet<QueryResponse> QueryResponses => Set<QueryResponse>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -70,6 +71,23 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany(d => d.StaffMembers)
                 .HasForeignKey(u => u.DepartmentId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Refresh tokens (API, Assignment 4).
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            // Refresh looks a token up by its hash, and two tokens can never share one.
+            entity.HasIndex(t => t.TokenHash).IsUnique();
+
+            // A user's tokens are deleted with the user. This is the only path from
+            // AspNetUsers to RefreshTokens, so there is no multiple-cascade-path problem.
+            entity.HasOne(t => t.User)
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // IsActive is computed in C#, not stored.
+            entity.Ignore(t => t.IsActive);
         });
     }
 }
