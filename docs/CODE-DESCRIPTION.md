@@ -588,6 +588,59 @@ a student with no department, and the empty-category message still work.
 
 Test refresh tokens deleted and sara re-activated afterwards.
 
+## 2o. Phase 7 task 3: refresh with rotation and reuse detection, logout (`Sqms.Api`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Auth/RefreshTokenService.cs` | `RotateAsync` (refresh), `RevokeAsync` (logout), `RevokeChainAsync` (reuse), `NewToken`, `Hash`. Returns Core's `ServiceResult<RotatedToken>`. |
+| `Controllers/AuthController.cs` | `POST /api/auth/refresh` (anonymous: 200 / 400 / 401), `POST /api/auth/logout` (needs access token: 204 / 400 / 401); login and refresh share `BuildResponse`. |
+| `Dtos/Auth/AuthDtos.cs` | `RefreshTokenRequest` (`RefreshToken` required). |
+| `Sqms.Api.http` | Refresh and logout samples. |
+
+### Refresh rules, in order
+| Token state | Answer |
+|---|---|
+| Hash not found | 401 "Invalid refresh token." |
+| Revoked, no successor (logged out) | 401 "has been revoked" |
+| Revoked, has a successor (already used) | **Reuse**: revoke every newer token in its chain; 401 "already been used ... signed out" |
+| Expired | 401 "has expired" |
+| User deactivated | Revoke it; 401 "deactivated" |
+| Otherwise | Revoke it, set `ReplacedByTokenHash` = new hash, store new token; 200 with new access + refresh token |
+
+### Why it is built this way (viva)
+- **Rotation makes each refresh token single-use**, so a stolen copy is only useful until the
+  real client refreshes, and using it is detected.
+- **Reuse revokes the chain, not all of the user's tokens**: the `ReplacedByTokenHash` links are
+  followed from the reused token to the newest, so that login session (thief and real user) is
+  signed out, while the user's other devices keep working.
+- **Atomic rotation**: the old row is revoked with `UPDATE ... WHERE RevokedOn IS NULL`
+  (`ExecuteUpdateAsync`) inside a transaction with the insert of the new row. If two requests
+  send the same token at once, only one can update it; the other is treated as reuse.
+  Consequence: a client that fires two refreshes at the same moment is signed out (safe side).
+- **Role and department are re-read at refresh**, so admin changes reach the next access token.
+- **Logout needs an access token and only revokes the caller's own refresh token**; it answers
+  204 for any token (unknown, someone else's, already revoked), so it reveals nothing. The access
+  token itself cannot be revoked (it is not stored) and stays valid until it expires (15 min).
+
+### Tests run (HttpClient against the running Api)
+| Check | Result |
+|---|---|
+| Refresh R1 -> R2 -> R3 | 200 each time; new refresh and access tokens; R1 revoked with `ReplacedByTokenHash` = hash(R2); new access token works |
+| Reuse R1 after R3 exists | 401 "already used"; R3 revoked too; R3 then refused |
+| Same user's other session during the attack | Still refreshes (200) |
+| Unknown token / empty body | 401 / 400 "Refresh token is required." |
+| Expired token | 401 "has expired" |
+| Deactivated user | 401 "deactivated"; token revoked |
+| Admin moves cs.staff to department 2, then refresh | New token and response show `departmentId` 2 |
+| Logout: no access token / empty body | 401 / 400 |
+| Logout someone else's token / unknown token / own token / own token again | 204 / 204 / 204 (revoked) / 204; the other user's token still works |
+| Refresh after logout | 401 "has been revoked" |
+| Access token after logout | Still 200 until it expires (documented limit) |
+| Same token sent twice in parallel | One 200, one 401; no active token left (loser treated as reuse) |
+
+Test tokens deleted and users restored afterwards.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.

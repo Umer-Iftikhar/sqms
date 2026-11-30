@@ -13,7 +13,14 @@ public class LoginRequest
     public string Password { get; set; } = string.Empty;
 }
 
-// Returned by login (and by refresh in task 3). Never contains the password hash.
+// Body of POST /api/auth/refresh and POST /api/auth/logout.
+public class RefreshTokenRequest
+{
+    [Required(ErrorMessage = "Refresh token is required.")]
+    public string RefreshToken { get; set; } = string.Empty;
+}
+
+// Returned by login and refresh. Never contains the password hash.
 public class AuthResponse
 {
     public string TokenType { get; set; } = "Bearer";

@@ -12,3 +12,20 @@ Content-Type: application/json
 ### Who am I (paste the accessToken from the login response)
 GET {{baseUrl}}/api/auth/me
 Authorization: Bearer <accessToken>
+
+### Refresh: swap a refresh token for new tokens (each refresh token works only once)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "<refreshToken>"
+}
+
+### Logout: revoke the refresh token
+POST {{baseUrl}}/api/auth/logout
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+
+{
+  "refreshToken": "<refreshToken>"
+}

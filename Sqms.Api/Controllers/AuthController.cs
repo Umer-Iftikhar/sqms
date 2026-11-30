@@ -56,24 +56,47 @@ public class AuthController : ControllerBase
                 title: "Your account has no role. Please contact the admin.");
         }
 
-        var access = _tokenService.CreateAccessToken(user, role);
         var refresh = await _refreshTokenService.CreateAsync(user.Id);
+        return Ok(BuildResponse(user, role, refresh.Token, refresh.ExpiresOn));
+    }
 
-        return Ok(new AuthResponse
+    // POST /api/auth/refresh  ->  200 new tokens | 400 invalid body | 401 unknown, expired,
+    //                             already used (reuse -> session revoked) or inactive user
+    // No access token is needed: it has usually expired when the client calls this.
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    public async Task<ActionResult<AuthResponse>> Refresh(RefreshTokenRequest request)
+    {
+        var result = await _refreshTokenService.RotateAsync(request.RefreshToken);
+        if (!result.Succeeded)
         {
-            AccessToken = access.Token,
-            AccessTokenExpiresOn = access.ExpiresOn,
-            RefreshToken = refresh.Token,
-            RefreshTokenExpiresOn = refresh.ExpiresOn,
-            User = new UserDto
-            {
-                Id = user.Id,
-                FullName = user.FullName,
-                Email = user.Email ?? string.Empty,
-                Role = role,
-                DepartmentId = user.DepartmentId
-            }
-        });
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: result.Message);
+        }
+
+        var rotated = result.Data!;
+
+        // Role and department are read from the database again, so a change made by the
+        // admin (new role, new department) is in the next access token.
+        string? role = (await _userManager.GetRolesAsync(rotated.User)).FirstOrDefault();
+        if (role == null)
+        {
+            return Problem(statusCode: StatusCodes.Status401Unauthorized,
+                title: "Your account has no role. Please contact the admin.");
+        }
+
+        return Ok(BuildResponse(rotated.User, role, rotated.Token, rotated.ExpiresOn));
+    }
+
+    // POST /api/auth/logout  ->  204 | 400 invalid body | 401 no/invalid access token
+    // Revokes the caller's refresh token. Always 204 (even for an unknown or someone else's
+    // token) so the answer reveals nothing. The access token cannot be revoked (it is not
+    // stored); the client throws it away and it expires within AccessTokenMinutes.
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout(RefreshTokenRequest request)
+    {
+        await _refreshTokenService.RevokeAsync(request.RefreshToken, User.ToCurrentUser().UserId);
+        return NoContent();
     }
 
     // GET /api/auth/me  ->  200 who the access token belongs to | 401 no/invalid/expired token
@@ -91,5 +114,26 @@ public class AuthController : ControllerBase
             Role = current.Role,
             DepartmentId = current.DepartmentId
         });
+    }
+
+    // Login and refresh answer with the same shape: a new access token plus the refresh token.
+    private AuthResponse BuildResponse(ApplicationUser user, string role, string refreshToken, DateTime refreshExpiresOn)
+    {
+        var access = _tokenService.CreateAccessToken(user, role);
+        return new AuthResponse
+        {
+            AccessToken = access.Token,
+            AccessTokenExpiresOn = access.ExpiresOn,
+            RefreshToken = refreshToken,
+            RefreshTokenExpiresOn = refreshExpiresOn,
+            User = new UserDto
+            {
+                Id = user.Id,
+                FullName = user.FullName,
+                Email = user.Email ?? string.Empty,
+                Role = role,
+                DepartmentId = user.DepartmentId
+            }
+        };
     }
 }
