@@ -254,6 +254,48 @@ Test users were deleted and the admin's name restored afterwards.
 
 Temporary departments, categories and users were removed and query 5 restored afterwards.
 
+## 2e. Phase 4 task 3: all queries, assign/reassign (`Sqms.Web`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Controllers/AdminController.cs` | `Queries` (GET, filters), `QueryDetails`, `Assign` (POST), `CloseQuery` (POST). Now also takes `QueryService`. |
+| `ViewModels/Admin/AdminQueryViewModels.cs` | List page (filters + rows), details page (incl. internal notes), `AssignViewModel` (department required). |
+| `ViewModels/Queries/QueryDetailsViewModel.cs` | `ResponseViewModel` gained `IsInternalNote` (always false for students; labels notes for admin/staff). |
+| `Views/Admin/Queries.cshtml` | Filter by status, priority, department; columns incl. student and "Handled by"; unassigned rows get an "Assign" button. |
+| `Views/Admin/QueryDetails.cshtml` | Query, full conversation with internal notes marked, assign/reassign form, Close button. |
+
+### Why it is built this way (viva)
+- **Filters are a GET form** (`/Admin/Queries?Status=0&DepartmentId=1`): nothing is
+  changed, so no antiforgery token is needed, and the filtered list can be bookmarked
+  or refreshed. Invalid values (`Status=abc`) are ignored by model binding, so the full list shows.
+- **All rules in `QueryService`**: `AssignAsync` (admin only, department must exist,
+  not Closed, not the same department) and `ChangeStatusAsync` (admin may close any open query).
+- **Reassign rule (SPEC 2 draft)**: department changes, staff handler is cleared,
+  status goes back to Assigned. The page warns and asks for confirmation first.
+- **Assign makes the query read-only for the student** (edit/delete only while Submitted).
+- **Admin sees internal notes**, labelled; the student still never receives them.
+- Admin does not reply in the conversation (SPEC: replies are by the student and department staff).
+
+### Tests run (HttpClient script, admin / ali / sara / cs.staff)
+| Check | Result |
+|---|---|
+| Student / staff open the list or details, or POST Assign/Close | 302 Access Denied; data unchanged |
+| List and each filter (status, priority, department, combined) | Row counts match the database |
+| Invalid filter values `Status=abc&Priority=99` | 200, filters ignored, all rows |
+| Filter selection kept after submit | Yes |
+| Details of id 9999 / Assign 9999 / Close 9999 | 404 |
+| Internal note on query 3 | Shown to admin with "Internal note" label; still absent from sara's page |
+| Assign without department / department 999 | "Please select a department." / "The selected department does not exist." |
+| Assign without antiforgery token | 400 |
+| Assign Submitted query 1 to Computer Science | Status Assigned, department set, no handler; ali sees the department and can no longer edit |
+| Assign to the same department again | "The query is already assigned to this department." |
+| Reassign InProgress query 3 (with handler) to another department | Status Assigned, new department, handler cleared |
+| Close query 2 | Status Closed; page hides Close and Assign; student sees "no more replies" |
+| Close again / assign Closed query (forged POST) | "The query is already Closed." / "A Closed query cannot be reassigned." |
+
+All query rows were restored to their exact previous state afterwards.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.
@@ -283,8 +325,8 @@ Temporary departments, categories and users were removed and query 5 restored af
 Test accounts created during testing were deleted afterwards.
 
 ## 5. Known notes
-- Menu links for Staff pages and Admin "All Queries" return 404 until the rest
-  of Phases 4-5; "Dashboard" opens Users until task 4.
+- Menu link for Staff pages returns 404 until Phase 5; admin "Dashboard" opens
+  Users until Phase 4 task 4.
 - `docs/CODE-EXPLANATION.md` (untracked) is an older long-form walkthrough
   frozen at commit `b9fd4d5`; this file is the current one.
 - On this machine Git Bash hits fork errors under load; run test scripts from PowerShell.

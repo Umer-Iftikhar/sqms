@@ -38,4 +38,8 @@ public class ResponseViewModel
 
     // True when the student wrote it; used to style "me" vs "staff" messages.
     public bool IsFromStudent { get; set; }
+
+    // Staff-only note. Always false on student pages (QueryService filters notes out
+    // for students); used on admin/staff pages to label them.
+    public bool IsInternalNote { get; set; }
 }

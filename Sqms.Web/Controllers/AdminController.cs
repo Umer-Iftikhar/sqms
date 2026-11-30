@@ -3,15 +3,17 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Sqms.Core.Common;
+using Sqms.Core.Enums;
 using Sqms.Core.Models;
 using Sqms.Core.Services;
 using Sqms.Web.Infrastructure;
 using Sqms.Web.ViewModels.Admin;
+using Sqms.Web.ViewModels.Queries;
 
 namespace Sqms.Web.Controllers;
 
-// Admin area: users, departments and categories. All queries and the dashboard
-// are added in the next Phase 4 tasks.
+// Admin area: users, departments, categories and all queries (assign/reassign,
+// close). The dashboard is added in Phase 4 task 4.
 // The rules themselves (staff need a department, admin cannot deactivate themselves,
 // one role per user) live in AdminService; this controller only maps forms <-> service.
 [Authorize(Roles = Roles.Admin)]
@@ -19,14 +21,17 @@ public class AdminController : Controller
 {
     private readonly AdminService _adminService;
     private readonly CatalogService _catalogService;
+    private readonly QueryService _queryService;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
 
     public AdminController(AdminService adminService, CatalogService catalogService,
-        UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager)
+        QueryService queryService, UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager)
     {
         _adminService = adminService;
         _catalogService = catalogService;
+        _queryService = queryService;
         _userManager = userManager;
         _signInManager = signInManager;
     }
@@ -404,7 +409,150 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Categories));
     }
 
+    // ---------- All queries ----------
+
+    // Filters come from the query string (GET form), e.g. /Admin/Queries?status=Submitted,
+    // so a filtered list can be bookmarked or refreshed. An invalid value is simply ignored.
+    [HttpGet]
+    public async Task<IActionResult> Queries(QueryStatus? status, QueryPriority? priority, int? departmentId)
+    {
+        var queries = await _queryService.GetListAsync(User.ToCurrentUser(), status, priority, departmentId);
+
+        var model = new AdminQueryListViewModel
+        {
+            Status = status,
+            Priority = priority,
+            DepartmentId = departmentId,
+            Departments = await GetDepartmentItemsAsync(),
+            Queries = queries.Select(q => new AdminQueryListItemViewModel
+            {
+                Id = q.Id,
+                Title = q.Title,
+                StudentName = q.Student.FullName,
+                CategoryName = q.Category.Name,
+                DepartmentName = q.Department?.Name,
+                AssignedStaffName = q.AssignedStaff?.FullName,
+                Priority = q.Priority,
+                Status = q.Status,
+                CreatedOn = q.CreatedOn
+            }).ToList()
+        };
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> QueryDetails(int id)
+    {
+        var model = await BuildQueryDetailsModelAsync(id);
+        if (model == null)
+        {
+            return NotFound();
+        }
+        return View(model);
+    }
+
+    // Assign (Submitted -> Assigned) or reassign to another department.
+    // QueryService sets the department, clears the staff handler and sets status Assigned.
+    // The form fields are named "Assign.DepartmentId", hence Bind(Prefix = "Assign").
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Assign(int id, [Bind(Prefix = "Assign")] AssignViewModel assign)
+    {
+        if (!ModelState.IsValid)
+        {
+            var model = await BuildQueryDetailsModelAsync(id);
+            if (model == null)
+            {
+                return NotFound();
+            }
+            model.Assign = assign;
+            return View(nameof(QueryDetails), model);
+        }
+
+        var result = await _queryService.AssignAsync(User.ToCurrentUser(), id, assign.DepartmentId!.Value);
+        if (result.Status == ResultStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Query assigned. Staff of that department can now see it.";
+        }
+        else
+        {
+            TempData["Error"] = result.Message;   // e.g. Closed, same department
+        }
+        return RedirectToAction(nameof(QueryDetails), new { id });
+    }
+
+    // Admin may close any open query (SPEC 2).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CloseQuery(int id)
+    {
+        var result = await _queryService.ChangeStatusAsync(User.ToCurrentUser(), id, QueryStatus.Closed);
+        if (result.Status == ResultStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Query closed.";
+        }
+        else
+        {
+            TempData["Error"] = result.Message;   // e.g. already Closed
+        }
+        return RedirectToAction(nameof(QueryDetails), new { id });
+    }
+
     // ---------- Helpers ----------
+
+    // Admin sees every query, including internal notes (QueryService only hides them from students).
+    private async Task<AdminQueryDetailsViewModel?> BuildQueryDetailsModelAsync(int id)
+    {
+        var result = await _queryService.GetDetailsAsync(User.ToCurrentUser(), id);
+        if (!result.Succeeded)
+        {
+            return null;
+        }
+
+        var query = result.Data!;
+        return new AdminQueryDetailsViewModel
+        {
+            Id = query.Id,
+            Title = query.Title,
+            Description = query.Description,
+            StudentName = query.Student.FullName,
+            StudentEmail = query.Student.Email ?? string.Empty,
+            CategoryName = query.Category.Name,
+            DepartmentId = query.DepartmentId,
+            DepartmentName = query.Department?.Name,
+            AssignedStaffName = query.AssignedStaff?.FullName,
+            Priority = query.Priority,
+            Status = query.Status,
+            CreatedOn = query.CreatedOn,
+            WasReopened = query.WasReopened,
+            Assign = new AssignViewModel { DepartmentId = query.DepartmentId },
+            Departments = await GetDepartmentItemsAsync(),
+            Responses = query.Responses.Select(r => new ResponseViewModel
+            {
+                ResponderName = r.Responder.FullName,
+                Message = r.Message,
+                CreatedOn = r.CreatedOn,
+                IsFromStudent = r.ResponderId == query.StudentId,
+                IsInternalNote = r.IsInternalNote
+            }).ToList()
+        };
+    }
+
+    private async Task<IEnumerable<SelectListItem>> GetDepartmentItemsAsync()
+    {
+        var departments = await _catalogService.GetDepartmentsAsync();
+        return departments.Select(d => new SelectListItem(d.Name, d.Id.ToString())).ToList();
+    }
 
     // Department dropdown must be refilled every time the form is shown (not posted back).
     private async Task FillDepartmentsAsync(UserFormViewModel model)

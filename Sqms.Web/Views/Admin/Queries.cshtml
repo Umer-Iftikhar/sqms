@@ -1,0 +1,78 @@
+@model AdminQueryListViewModel
+@{
+    ViewData["Title"] = "All Queries";
+}
+
+<h1 class="h3 mb-3">All Queries</h1>
+
+@* GET form: the filters go in the URL (?Status=0&DepartmentId=2), so no antiforgery token is needed
+   (nothing is changed) and a filtered list can be bookmarked or refreshed. *@
+<form asp-action="Queries" method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-3">
+        <label asp-for="Status" class="form-label small mb-1"></label>
+        <select asp-for="Status" asp-items="Html.GetEnumSelectList<Sqms.Core.Enums.QueryStatus>()" class="form-select form-select-sm">
+            <option value="">All statuses</option>
+        </select>
+    </div>
+    <div class="col-sm-3">
+        <label asp-for="Priority" class="form-label small mb-1"></label>
+        <select asp-for="Priority" asp-items="Html.GetEnumSelectList<Sqms.Core.Enums.QueryPriority>()" class="form-select form-select-sm">
+            <option value="">All priorities</option>
+        </select>
+    </div>
+    <div class="col-sm-3">
+        <label asp-for="DepartmentId" class="form-label small mb-1">Department</label>
+        <select asp-for="DepartmentId" asp-items="Model.Departments" class="form-select form-select-sm">
+            <option value="">All departments</option>
+        </select>
+    </div>
+    <div class="col-sm-3">
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        <a asp-action="Queries" class="btn btn-sm btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
+@if (Model.Queries.Count == 0)
+{
+    <div class="alert alert-info">No queries match these filters.</div>
+}
+else
+{
+    <p class="small text-muted mb-2">@Model.Queries.Count query(s)</p>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Title</th>
+                    <th>Student</th>
+                    <th>Category</th>
+                    <th>Department</th>
+                    <th>Handled by</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Submitted on</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var q in Model.Queries)
+                {
+                    <tr>
+                        <td>@q.Title</td>
+                        <td>@q.StudentName</td>
+                        <td>@q.CategoryName</td>
+                        <td>@(q.DepartmentName ?? "Not assigned")</td>
+                        <td>@(q.AssignedStaffName ?? "-")</td>
+                        <td>@q.Priority</td>
+                        <td><partial name="_StatusBadge" model="q.Status" /></td>
+                        <td>@q.CreatedOn.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm @(q.DepartmentName == null ? "btn-primary" : "btn-outline-primary")"
+                               asp-action="QueryDetails" asp-route-id="@q.Id">@(q.DepartmentName == null ? "Assign" : "View")</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

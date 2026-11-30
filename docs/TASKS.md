@@ -28,7 +28,7 @@
 ## Phase 4: MVC admin
 [x] User management, staff-to-department
 [x] Department and category CRUD (block delete if in use)
-[ ] All queries, assign/reassign
+[x] All queries, assign/reassign
 [ ] Dashboard counts per status and department
 
 ## Phase 5: MVC staff

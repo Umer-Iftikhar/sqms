@@ -1,0 +1,107 @@
+@model AdminQueryDetailsViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<a asp-action="Queries" class="small">&larr; Back to all queries</a>
+
+<div class="row mt-2">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <h1 class="h4 mb-1">@Model.Title</h1>
+                    <partial name="_StatusBadge" model="Model.Status" />
+                </div>
+                <p class="text-muted small mb-3">
+                    @Model.StudentName (@Model.StudentEmail) &middot; @Model.CategoryName &middot;
+                    @Model.Priority priority &middot;
+                    submitted @Model.CreatedOn.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                    @if (Model.WasReopened)
+                    {
+                        <span class="badge bg-light text-dark border ms-1">Reopened once</span>
+                    }
+                </p>
+                <p class="mb-0" style="white-space: pre-wrap;">@Model.Description</p>
+            </div>
+        </div>
+
+        <h2 class="h5">Conversation</h2>
+        @if (Model.Responses.Count == 0)
+        {
+            <p class="text-muted">No replies yet.</p>
+        }
+        @foreach (var r in Model.Responses)
+        {
+            @* Internal notes are visible to admin and staff only; the student never receives them. *@
+            <div class="card mb-2 @(r.IsInternalNote ? "border-warning" : r.IsFromStudent ? "border-primary-subtle" : "bg-light")">
+                <div class="card-body py-2">
+                    <div class="small text-muted mb-1">
+                        <strong>@r.ResponderName</strong>
+                        @(r.IsFromStudent ? "(student)" : "(staff)")
+                        &middot; @r.CreatedOn.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                        @if (r.IsInternalNote)
+                        {
+                            <span class="badge bg-warning text-dark ms-1">Internal note</span>
+                        }
+                    </div>
+                    <div style="white-space: pre-wrap;">@r.Message</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <h2 class="h6">Assignment</h2>
+                <dl class="small mb-3">
+                    <dt>Department</dt>
+                    <dd>@(Model.DepartmentName ?? "Not assigned yet")</dd>
+                    <dt>Handled by</dt>
+                    <dd class="mb-0">@(Model.AssignedStaffName ?? "No staff member has started it yet")</dd>
+                </dl>
+
+                @if (Model.CanAssign)
+                {
+                    <form asp-action="Assign" asp-route-id="@Model.Id" method="post"
+                          onsubmit="@(Model.IsReassign ? "return confirm('Reassigning resets the status to Assigned and removes the current staff handler. Continue?');" : null)">
+                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+                        <label asp-for="Assign.DepartmentId" class="form-label small"></label>
+                        <select asp-for="Assign.DepartmentId" asp-items="Model.Departments" class="form-select form-select-sm mb-1">
+                            <option value="">-- select --</option>
+                        </select>
+                        <span asp-validation-for="Assign.DepartmentId" class="text-danger small d-block mb-2"></span>
+                        <button type="submit" class="btn btn-primary btn-sm">@(Model.IsReassign ? "Reassign" : "Assign")</button>
+                    </form>
+                    @if (Model.IsReassign)
+                    {
+                        <p class="small text-muted mt-2 mb-0">Reassigning sets the status back to Assigned and clears the staff handler.</p>
+                    }
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">A closed query cannot be reassigned.</p>
+                }
+            </div>
+        </div>
+
+        @if (Model.CanClose)
+        {
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6">Close</h2>
+                    <p class="small text-muted">The admin can close any open query. This cannot be undone.</p>
+                    <form asp-action="CloseQuery" asp-route-id="@Model.Id" method="post"
+                          onsubmit="return confirm('Close this query? No more replies or status changes will be possible.');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Close query</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
