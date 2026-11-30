@@ -10,8 +10,8 @@ using Sqms.Web.ViewModels.Admin;
 
 namespace Sqms.Web.Controllers;
 
-// Admin area: users (this file, Phase 4 task 1); departments/categories, all queries
-// and the dashboard are added in the next Phase 4 tasks.
+// Admin area: users, departments and categories. All queries and the dashboard
+// are added in the next Phase 4 tasks.
 // The rules themselves (staff need a department, admin cannot deactivate themselves,
 // one role per user) live in AdminService; this controller only maps forms <-> service.
 [Authorize(Roles = Roles.Admin)]
@@ -191,6 +191,217 @@ public class AdminController : Controller
             TempData["Success"] = isActive ? "User activated." : "User deactivated.";
         }
         return RedirectToAction(nameof(Users));
+    }
+
+    // ---------- Departments ----------
+
+    [HttpGet]
+    public async Task<IActionResult> Departments()
+    {
+        var departments = await _catalogService.GetDepartmentUsageAsync();
+        var model = departments.Select(d => new DepartmentListItemViewModel
+        {
+            Id = d.Id,
+            Name = d.Name,
+            Description = d.Description,
+            QueryCount = d.QueryCount,
+            StaffCount = d.StaffCount
+        }).ToList();
+        return View(model);
+    }
+
+    [HttpGet]
+    public IActionResult CreateDepartment()
+    {
+        return View("DepartmentForm", new DepartmentFormViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateDepartment(DepartmentFormViewModel model)
+    {
+        model.Id = 0;   // always a new department, whatever was posted
+        if (!ModelState.IsValid)
+        {
+            return View("DepartmentForm", model);
+        }
+
+        var result = await _catalogService.CreateDepartmentAsync(model.Name, model.Description);
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError(nameof(model.Name), result.Message!);   // duplicate name
+            return View("DepartmentForm", model);
+        }
+
+        TempData["Success"] = $"Department \"{model.Name.Trim()}\" created.";
+        return RedirectToAction(nameof(Departments));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditDepartment(int id)
+    {
+        var department = await _catalogService.GetDepartmentAsync(id);
+        if (department == null)
+        {
+            return NotFound();
+        }
+
+        var model = new DepartmentFormViewModel
+        {
+            Id = department.Id,
+            Name = department.Name,
+            Description = department.Description
+        };
+        return View("DepartmentForm", model);
+    }
+
+    // The id comes from the URL (/Admin/EditDepartment/3), not from a hidden field.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditDepartment(int id, DepartmentFormViewModel model)
+    {
+        model.Id = id;
+        if (!ModelState.IsValid)
+        {
+            return View("DepartmentForm", model);
+        }
+
+        var result = await _catalogService.UpdateDepartmentAsync(id, model.Name, model.Description);
+        if (result.Status == ResultStatus.NotFound)
+        {
+            return NotFound();
+        }
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError(nameof(model.Name), result.Message!);
+            return View("DepartmentForm", model);
+        }
+
+        TempData["Success"] = $"Department \"{model.Name.Trim()}\" updated.";
+        return RedirectToAction(nameof(Departments));
+    }
+
+    // Blocked while the department has queries or staff (CatalogService checks;
+    // the Restrict foreign keys in the database would refuse it too).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteDepartment(int id)
+    {
+        var result = await _catalogService.DeleteDepartmentAsync(id);
+        if (result.Status == ResultStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Department deleted.";
+        }
+        else
+        {
+            TempData["Error"] = result.Message;
+        }
+        return RedirectToAction(nameof(Departments));
+    }
+
+    // ---------- Categories ----------
+
+    [HttpGet]
+    public async Task<IActionResult> Categories()
+    {
+        var categories = await _catalogService.GetCategoryUsageAsync();
+        var model = categories.Select(c => new CategoryListItemViewModel
+        {
+            Id = c.Id,
+            Name = c.Name,
+            QueryCount = c.QueryCount
+        }).ToList();
+        return View(model);
+    }
+
+    [HttpGet]
+    public IActionResult CreateCategory()
+    {
+        return View("CategoryForm", new CategoryFormViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateCategory(CategoryFormViewModel model)
+    {
+        model.Id = 0;
+        if (!ModelState.IsValid)
+        {
+            return View("CategoryForm", model);
+        }
+
+        var result = await _catalogService.CreateCategoryAsync(model.Name);
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError(nameof(model.Name), result.Message!);
+            return View("CategoryForm", model);
+        }
+
+        TempData["Success"] = $"Category \"{model.Name.Trim()}\" created.";
+        return RedirectToAction(nameof(Categories));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditCategory(int id)
+    {
+        var category = await _catalogService.GetCategoryAsync(id);
+        if (category == null)
+        {
+            return NotFound();
+        }
+        return View("CategoryForm", new CategoryFormViewModel { Id = category.Id, Name = category.Name });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditCategory(int id, CategoryFormViewModel model)
+    {
+        model.Id = id;
+        if (!ModelState.IsValid)
+        {
+            return View("CategoryForm", model);
+        }
+
+        var result = await _catalogService.UpdateCategoryAsync(id, model.Name);
+        if (result.Status == ResultStatus.NotFound)
+        {
+            return NotFound();
+        }
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError(nameof(model.Name), result.Message!);
+            return View("CategoryForm", model);
+        }
+
+        TempData["Success"] = $"Category \"{model.Name.Trim()}\" updated.";
+        return RedirectToAction(nameof(Categories));
+    }
+
+    // Blocked while any query uses the category.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteCategory(int id)
+    {
+        var result = await _catalogService.DeleteCategoryAsync(id);
+        if (result.Status == ResultStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Category deleted.";
+        }
+        else
+        {
+            TempData["Error"] = result.Message;
+        }
+        return RedirectToAction(nameof(Categories));
     }
 
     // ---------- Helpers ----------

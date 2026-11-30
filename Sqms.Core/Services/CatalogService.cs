@@ -5,6 +5,11 @@ using Sqms.Core.Models;
 
 namespace Sqms.Core.Services;
 
+// Rows for the admin lists: how much each department/category is used, so the
+// admin can see why Delete is blocked.
+public record DepartmentUsage(int Id, string Name, string? Description, int QueryCount, int StaffCount);
+public record CategoryUsage(int Id, string Name, int QueryCount);
+
 // Departments and query categories (admin CRUD + dropdown lists).
 // A department/category that is still used cannot be deleted (SPEC 3); the
 // database would refuse anyway because of the Restrict delete rule.
@@ -22,6 +27,15 @@ public class CatalogService
     public async Task<List<Department>> GetDepartmentsAsync()
     {
         return await _db.Departments.AsNoTracking().OrderBy(d => d.Name).ToListAsync();
+    }
+
+    // One SQL query: the counts become COUNT sub-queries.
+    public async Task<List<DepartmentUsage>> GetDepartmentUsageAsync()
+    {
+        return await _db.Departments.AsNoTracking()
+            .OrderBy(d => d.Name)
+            .Select(d => new DepartmentUsage(d.Id, d.Name, d.Description, d.Queries.Count, d.StaffMembers.Count))
+            .ToListAsync();
     }
 
     public async Task<Department?> GetDepartmentAsync(int id)
@@ -88,6 +102,14 @@ public class CatalogService
     public async Task<List<QueryCategory>> GetCategoriesAsync()
     {
         return await _db.QueryCategories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
+    }
+
+    public async Task<List<CategoryUsage>> GetCategoryUsageAsync()
+    {
+        return await _db.QueryCategories.AsNoTracking()
+            .OrderBy(c => c.Name)
+            .Select(c => new CategoryUsage(c.Id, c.Name, c.Queries.Count))
+            .ToListAsync();
     }
 
     public async Task<QueryCategory?> GetCategoryAsync(int id)

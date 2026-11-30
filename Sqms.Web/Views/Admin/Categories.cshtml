@@ -1,0 +1,53 @@
+@model List<CategoryListItemViewModel>
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Categories</h1>
+    <a class="btn btn-primary" asp-action="CreateCategory">Add Category</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">No categories yet.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Name</th>
+                    <th class="text-center">Queries</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>@c.Name</td>
+                        <td class="text-center">@c.QueryCount</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="EditCategory" asp-route-id="@c.Id">Edit</a>
+                            @if (c.CanDelete)
+                            {
+                                <form asp-action="DeleteCategory" asp-route-id="@c.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this category?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled
+                                        title="In use by queries">Delete</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted">A category that is used by queries cannot be deleted.</p>
+}

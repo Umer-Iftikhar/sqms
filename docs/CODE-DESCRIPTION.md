@@ -215,6 +215,45 @@ earlier session.)
 
 Test users were deleted and the admin's name restored afterwards.
 
+## 2d. Phase 4 task 2: department and category CRUD (`Sqms.Web`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Sqms.Core/Services/CatalogService.cs` | Added `GetDepartmentUsageAsync` / `GetCategoryUsageAsync`: each row with its query (and staff) count, in one SQL query (counts become `COUNT` sub-queries). |
+| `Controllers/AdminController.cs` | `Departments`, `CreateDepartment`, `EditDepartment`, `DeleteDepartment` (POST); same four for categories. |
+| `ViewModels/Admin/DepartmentViewModels.cs`, `CategoryViewModels.cs` | Form model (Name required, max 100; department Description max 500) and list row with `CanDelete`. |
+| `Views/Admin/Departments, Categories.cshtml` | Table with usage counts; Delete enabled only when unused, otherwise a disabled button with a tooltip. |
+| `Views/Admin/DepartmentForm, CategoryForm.cshtml` | One view for Add and Edit (`Id = 0` means new). |
+
+### Why it is built this way (viva)
+- **Delete blocked in three layers**: the button is disabled (UX), `CatalogService`
+  refuses with a clear message (queries / staff), and the `Restrict` foreign keys
+  in the database would refuse it anyway.
+- **Usage counts shown in the list**, so the admin sees *why* Delete is disabled.
+- **Duplicate names refused** by the service (`Trim()` first; SQL Server's default
+  collation is case-insensitive, so "accounts" = "Accounts"), backed by the unique index.
+- **One form view for Add and Edit**: less duplicated markup; the id travels in the URL.
+- **New categories appear immediately** in the student's Create dropdown (read from the DB each time).
+
+### Tests run (HttpClient script, admin / ali / cs.staff)
+| Check | Result |
+|---|---|
+| Student / staff open any department/category page | 302 Access Denied; forged student Delete POST -> Access Denied, nothing deleted |
+| Lists | Correct counts; Delete enabled for unused (Accounts, Student Affairs; Hostel, Other), disabled for the rest |
+| Empty / spaces-only / 101-char name, 501-char description | Field messages shown |
+| Duplicate name `Accounts`, ` accounts `, `hostel`, rename to existing | "... with this name already exists." |
+| Save without changing the name | Allowed (not a duplicate of itself) |
+| No antiforgery token | 400 |
+| Create `  Library  ` | Stored trimmed; empty description stored as NULL |
+| Bad id (GET/POST Edit, Delete) | 404 |
+| Delete department with staff only / with queries only / with both | Refused with the matching message; department kept |
+| Delete category used by queries | Refused: "This category is used by queries and cannot be deleted." |
+| Delete unused department / category | Deleted, success message |
+| New category | Shows in the student's New Query dropdown |
+
+Temporary departments, categories and users were removed and query 5 restored afterwards.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.
@@ -244,8 +283,8 @@ Test users were deleted and the admin's name restored afterwards.
 Test accounts created during testing were deleted afterwards.
 
 ## 5. Known notes
-- Menu links for Staff pages and Admin Queries/Departments/Categories return 404
-  until the rest of Phases 4-5.
+- Menu links for Staff pages and Admin "All Queries" return 404 until the rest
+  of Phases 4-5; "Dashboard" opens Users until task 4.
 - `docs/CODE-EXPLANATION.md` (untracked) is an older long-form walkthrough
   frozen at commit `b9fd4d5`; this file is the current one.
 - On this machine Git Bash hits fork errors under load; run test scripts from PowerShell.

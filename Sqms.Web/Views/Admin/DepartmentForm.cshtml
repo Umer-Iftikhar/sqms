@@ -1,0 +1,38 @@
+@model DepartmentFormViewModel
+@{
+    // One view for Add and Edit: Id = 0 means a new department.
+    ViewData["Title"] = Model.IsNew ? "Add Department" : "Edit Department";
+    string action = Model.IsNew ? "CreateDepartment" : "EditDepartment";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">@ViewData["Title"]</h1>
+                @* For Edit the id travels in the URL (/Admin/EditDepartment/3). *@
+                <form asp-action="@action" asp-route-id="@(Model.IsNew ? null : Model.Id)" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">@(Model.IsNew ? "Create" : "Save changes")</button>
+                    <a asp-action="Departments" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
