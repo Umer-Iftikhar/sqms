@@ -152,6 +152,11 @@ public class QueriesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest();   // id in the URL is not a number
+        }
+
         var result = await _queryService.DeleteAsync(User.ToCurrentUser(), id);
 
         if (result.Status == ResultStatus.NotFound)
@@ -244,6 +249,11 @@ public class QueriesController : Controller
     // Shared by Close and Reopen: call the service and turn its result into a redirect + message.
     private async Task<IActionResult> ChangeStatusAsync(int id, QueryStatus newStatus, string successMessage)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest();   // id in the URL is not a number
+        }
+
         var result = await _queryService.ChangeStatusAsync(User.ToCurrentUser(), id, newStatus);
 
         if (result.Status == ResultStatus.NotFound)

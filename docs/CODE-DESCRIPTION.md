@@ -428,6 +428,34 @@ Query rows and responses restored to their exact previous state afterwards.
 
 Query rows restored and the temporary staff user deleted afterwards.
 
+## 2j. Phase 6 task 1: antiforgery + ModelState sweep (`Sqms.Web`)
+
+### Audit (all 4 controllers, all views)
+- **22 POST actions** (Account 3, Admin 11, Queries 6, Staff 2): every one has
+  `[HttpPost]` + `[ValidateAntiForgeryToken]`.
+- **22 POST forms** in the views: all built with tag helpers (`asp-action`), so the
+  token is added automatically. The only 2 GET forms are the read-only filters
+  (Admin All Queries, Staff list): nothing is changed, so no token is needed.
+- **Every POST that receives a form model checks `ModelState.IsValid`** before calling a service.
+
+### Fixed in this sweep
+| Action | Problem | Fix |
+|---|---|---|
+| `Admin/SetActive(id, isActive)` | A missing or garbage `isActive` (`maybe`) silently bound as `false`, so a malformed request would **deactivate** the user. | `[BindRequired] bool isActive` + `ModelState` check -> 400. |
+| `Queries/Delete`, `Close`, `Reopen`; `Admin/DeleteDepartment`, `DeleteCategory`, `CloseQuery` | No `ModelState` check; a non-numeric id (`/Delete/abc`) bound as 0 and only ended in 404 by luck. | `ModelState` check -> 400 (Close/Reopen in their shared helper). |
+| `Account/Logout` | Takes no input. | Documented as exempt (comment); POST + antiforgery kept. |
+
+### Tests run
+| Check | Result |
+|---|---|
+| All 22 POST endpoints, right role, valid data, **no token** | 400 on all 22; no data changed (users, departments, categories, queries identical); Logout without token did not log out |
+| GET on POST-only endpoints (Delete, Close, SetActive, DeleteCategory, CloseQuery, ChangeStatus, Logout) | 404, nothing done |
+| Non-numeric id on the 6 id-only actions | 400 |
+| SetActive with `isActive` missing / `maybe` | 400, user still active; valid `false` / `true` still work |
+| Numeric id that is not yours (`Delete/999`) | Still 404 (ownership rule unchanged) |
+| Token copied from sara's page, posted with ali's cookie | 400 (tokens are tied to the logged-in user) |
+| Every POST form on 17 rendered pages (all roles) | Each form contains a token |
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.

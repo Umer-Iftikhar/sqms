@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Sqms.Core.Common;
 using Sqms.Core.Enums;
@@ -196,8 +197,15 @@ public class AdminController : Controller
     // session ends within a minute because AdminService updates the security stamp.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetActive(string id, bool isActive)
+    // [BindRequired]: without it a missing or garbage isActive would silently bind as
+    // false and DEACTIVATE the user. Now it is a ModelState error -> 400.
+    public async Task<IActionResult> SetActive(string id, [BindRequired] bool isActive)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest();
+        }
+
         var result = await _adminService.SetActiveAsync(User.ToCurrentUser().UserId, id, isActive);
 
         if (result.Status == ResultStatus.NotFound)
@@ -309,6 +317,11 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteDepartment(int id)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest();   // id in the URL is not a number
+        }
+
         var result = await _catalogService.DeleteDepartmentAsync(id);
         if (result.Status == ResultStatus.NotFound)
         {
@@ -409,6 +422,11 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteCategory(int id)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest();   // id in the URL is not a number
+        }
+
         var result = await _catalogService.DeleteCategoryAsync(id);
         if (result.Status == ResultStatus.NotFound)
         {
@@ -508,6 +526,11 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CloseQuery(int id)
     {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest();   // id in the URL is not a number
+        }
+
         var result = await _queryService.ChangeStatusAsync(User.ToCurrentUser(), id, QueryStatus.Closed);
         if (result.Status == ResultStatus.NotFound)
         {

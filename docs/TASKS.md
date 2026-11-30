@@ -37,7 +37,7 @@
 [x] Open-count on staff home
 
 ## Phase 6: MVC wrap-up
-[ ] Antiforgery + ModelState sweep
+[x] Antiforgery + ModelState sweep
 [ ] Secrets check
 [ ] Screenshots per role, ER diagram, MVC report
 

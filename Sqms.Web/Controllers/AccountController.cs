@@ -108,6 +108,8 @@ public class AccountController : Controller
         return RedirectToAction("Index", "Home");
     }
 
+    // No ModelState check: Logout takes no input at all. POST + antiforgery so another
+    // site cannot log the user out with a hidden link or image.
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
