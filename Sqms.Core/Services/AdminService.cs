@@ -25,18 +25,24 @@ public class AdminService
 
     public async Task<List<UserSummary>> GetUsersAsync()
     {
-        return await UserSummaries().OrderBy(u => u.Role).ThenBy(u => u.FullName).ToListAsync();
+        var users = await UserSummaries(onlyUserId: null).ToListAsync();
+        // Sorted in memory: EF cannot translate OrderBy on a property of a record
+        // built through its constructor. The user list is small, so this is cheap.
+        return users.OrderBy(u => u.Role).ThenBy(u => u.FullName).ToList();
     }
 
     public async Task<UserSummary?> GetUserAsync(string id)
     {
-        return await UserSummaries().FirstOrDefaultAsync(u => u.Id == id);
+        return await UserSummaries(onlyUserId: id).FirstOrDefaultAsync();
     }
 
     // Joins users with their (single) role and department in one SQL query.
-    private IQueryable<UserSummary> UserSummaries()
+    // onlyUserId filters on the entity BEFORE the projection (EF can translate that;
+    // a Where on the projected UserSummary it cannot).
+    private IQueryable<UserSummary> UserSummaries(string? onlyUserId)
     {
         return from u in _db.Users.AsNoTracking()
+               where onlyUserId == null || u.Id == onlyUserId
                join ur in _db.UserRoles on u.Id equals ur.UserId into userRoles
                from ur in userRoles.DefaultIfEmpty()
                join r in _db.Roles on ur.RoleId equals r.Id into roles

@@ -164,6 +164,57 @@ Test queries and the registered test student were deleted, and seeded query 4 wa
 afterwards. (The "Smoke test" query id 5, Closed and reopened, is left over from an
 earlier session.)
 
+## 2c. Phase 4 task 1: user management (`Sqms.Web`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Controllers/AdminController.cs` | `[Authorize(Roles = Admin)]`. `Users`, `CreateUser`, `EditUser`, `SetActive` (POST). `Index` redirects to Users until the dashboard (task 4). |
+| `ViewModels/Admin/UserFormViewModel.cs` | Shared fields. `IValidatableObject`: reg no. required for **students**, department required for **staff**; message appears under the field. |
+| `ViewModels/Admin/UserCreateViewModel.cs` / `UserEditViewModel.cs` | Create adds password + confirm; Edit adds `Id`, `IsActive`, `IsSelf`. |
+| `ViewModels/Admin/UserListItemViewModel.cs` | Table row; no password data. |
+| `Views/Admin/Users, CreateUser, EditUser.cshtml`, `_UserFormFields.cshtml` | Users table with Edit and Activate/Deactivate (POST forms); create/edit share one partial. |
+
+### Why it is built this way (viva)
+- **Rules stay in `AdminService`** (valid role, staff need an existing department,
+  department cleared for non-staff, admin cannot deactivate/demote self, password
+  hashed by Identity). The view model only repeats the role-dependent checks so the
+  message shows next to the field.
+- **Own account locked in the form**: role select and Active checkbox are disabled
+  and a hidden field posts the value (disabled inputs are not posted). A forged POST
+  is still refused by the service.
+- **Security stamp**: editing or deactivating a user updates their stamp, so their
+  old cookie stops working within 1 minute (tested). When the admin edits **their
+  own** account, `RefreshSignInAsync` re-issues their cookie so they are not logged out.
+- **Activate/Deactivate is POST** with antiforgery, never a GET link.
+- **Fix in `AdminService`**: `GetUsersAsync`/`GetUserAsync` crashed (500) because EF
+  cannot translate `OrderBy`/`Where` on a record built through its constructor. Now
+  the id filter runs on the entity before the projection, and sorting is done in memory.
+- **Known effect**: moving a staff member to another department leaves them as
+  `AssignedStaff` on old queries they can no longer see; the new department's staff
+  take over when they start work (they become the handler).
+
+### Tests run (HttpClient script, admin / ali / cs.staff)
+| Check | Result |
+|---|---|
+| Student / staff open `/Admin/Users` | 302 Access Denied; anonymous -> Login |
+| Admin users list | 200, all 5 users, no password hash in HTML, 4 Deactivate buttons (not on self) |
+| Empty form / staff without dept / student without reg no / password mismatch | Field messages shown |
+| Duplicate email (create and edit) | "... is already taken." |
+| Forged role `SuperUser` / forged department 999 | Rejected by service |
+| No antiforgery token | 400; student forging POST -> Access Denied |
+| Create staff in Computer Science | Role Staff, dept set, password stored as Identity hash (`AQAAAA...`); can log in, staff menu shown |
+| Create admin with a department chosen | Department stored as NULL |
+| Move staff to Examinations | Saved |
+| Bad user id (GET/POST Edit, SetActive) | 404 |
+| Forged POST: demote self / deactivate self (edit and SetActive) | Refused with message |
+| Deactivate staff | Login blocked: "Your account has been deactivated." |
+| Staff's open session after 70 s | Signed out (security stamp) |
+| Admin's session after editing own name | Still logged in |
+| Re-activate | Login works again |
+
+Test users were deleted and the admin's name restored afterwards.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.
@@ -193,8 +244,8 @@ earlier session.)
 Test accounts created during testing were deleted afterwards.
 
 ## 5. Known notes
-- Menu links for Staff / Admin pages return 404 until Phases 4-5.
-- Phase 3 code is still uncommitted.
+- Menu links for Staff pages and Admin Queries/Departments/Categories return 404
+  until the rest of Phases 4-5.
 - `docs/CODE-EXPLANATION.md` (untracked) is an older long-form walkthrough
   frozen at commit `b9fd4d5`; this file is the current one.
 - On this machine Git Bash hits fork errors under load; run test scripts from PowerShell.

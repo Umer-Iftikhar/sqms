@@ -1,0 +1,69 @@
+@model List<UserListItemViewModel>
+@{
+    ViewData["Title"] = "Users";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Users</h1>
+    <a class="btn btn-primary" asp-action="CreateUser">Add User</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Department</th>
+                <th>Registration no.</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                <tr class="@(u.IsActive ? "" : "text-muted")">
+                    <td>
+                        @u.FullName
+                        @if (u.IsSelf) { <span class="badge bg-light text-dark border ms-1">you</span> }
+                    </td>
+                    <td>@u.Email</td>
+                    <td>@u.Role</td>
+                    <td>@(u.DepartmentName ?? "-")</td>
+                    <td>@(string.IsNullOrEmpty(u.RegistrationNo) ? "-" : u.RegistrationNo)</td>
+                    <td>
+                        @if (u.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Inactive</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="EditUser" asp-route-id="@u.Id">Edit</a>
+                        @* Each toggle is its own POST form with an antiforgery token. *@
+                        @if (!u.IsSelf)
+                        {
+                            <form asp-action="SetActive" asp-route-id="@u.Id" method="post" class="d-inline">
+                                <input type="hidden" name="isActive" value="@(u.IsActive ? "false" : "true")" />
+                                @if (u.IsActive)
+                                {
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                            onclick="return confirm('Deactivate this user? They will not be able to log in.');">Deactivate</button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                                }
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,47 @@
+@model UserEditViewModel
+@{
+    ViewData["Title"] = "Edit User";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Edit user</h1>
+                @* The id travels in the URL (/Admin/EditUser/{id}), not in a hidden field. *@
+                <form asp-action="EditUser" asp-route-id="@Model.Id" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+                    <partial name="_UserFormFields" model="Model" />
+
+                    <div class="form-check mb-3">
+                        @if (Model.IsSelf)
+                        {
+                            @* Disabled checkboxes are not posted, so a hidden field sends "true". *@
+                            <input class="form-check-input" type="checkbox" checked disabled id="activeLocked" />
+                            <label class="form-check-label" for="activeLocked">Active (you cannot deactivate yourself)</label>
+                            <input type="hidden" name="IsActive" value="true" />
+                        }
+                        else
+                        {
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label"></label>
+                        }
+                    </div>
+
+                    <p class="small text-muted">
+                        Saving signs this user out of any open session within a minute, so their
+                        new role/department takes effect.
+                    </p>
+
+                    <button type="submit" class="btn btn-primary">Save changes</button>
+                    <a asp-action="Users" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

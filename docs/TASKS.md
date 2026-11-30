@@ -26,7 +26,7 @@
 [x] Ownership checks tested with a second student
 
 ## Phase 4: MVC admin
-[ ] User management, staff-to-department
+[x] User management, staff-to-department
 [ ] Department and category CRUD (block delete if in use)
 [ ] All queries, assign/reassign
 [ ] Dashboard counts per status and department
