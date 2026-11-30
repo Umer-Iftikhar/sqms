@@ -1,7 +1,7 @@
 # SQMS tasks (due 21 Dec 2026)
 
 ## Phase 0: Setup
-[ ] Create solution with Core, Web, Api; add project references
+[x] Create solution with Core, Web, Api; add project references
 [ ] Add packages; sample appsettings; user-secrets
 [ ] .gitignore (bin/obj/.vs/secrets)
 

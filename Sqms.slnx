@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Sqms.Api/Sqms.Api.csproj" />
+  <Project Path="Sqms.Core/Sqms.Core.csproj" />
+  <Project Path="Sqms.Web/Sqms.Web.csproj" />
+</Solution>
