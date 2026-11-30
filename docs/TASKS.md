@@ -48,7 +48,7 @@
 [x] 401/403 for /api paths
 
 ## Phase 8: API endpoints
-[ ] DTOs
+[x] DTOs
 [ ] GET list, GET by id, POST query, PUT status, POST response, DELETE
 [ ] Role + ownership + department checks, correct status codes
 

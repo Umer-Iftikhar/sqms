@@ -675,6 +675,45 @@ Test tokens deleted and users restored afterwards.
 | Login, `/me` with a valid token | Still 200 |
 | After deleting the test controller | Its routes return 404 |
 
+## 2q. Phase 8 task 1: DTOs (`Sqms.Api/Dtos/Queries`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `QueryDtos.cs` | Requests: `CreateQueryRequest`, `UpdateStatusRequest`, `CreateResponseRequest`. Responses: `QueryListItemDto`, `QueryDetailsDto`, `ResponseDto`. |
+| `QueryMappings.cs` | `ToListItemDto`, `ToDetailsDto`, `ToDto` (entity -> DTO), written field by field. |
+| `Program.cs` | `JsonStringEnumConverter` (enums as names); `AllowInputFormatterExceptionMessages = false`. |
+
+### Validation on the request DTOs
+| DTO | Rules |
+|---|---|
+| `CreateQueryRequest` | Title Required, max 200; Description Required, max 4000; CategoryId Required, `Range(1, int.MaxValue)`; Priority Required, `EnumDataType(QueryPriority)` |
+| `UpdateStatusRequest` | Status Required, `EnumDataType(QueryStatus)` |
+| `CreateResponseRequest` | Message Required, max 4000; IsInternalNote (default false; only staff may set it, checked by the service) |
+
+### Why it is built this way (viva)
+- **DTOs only, never entities**: the DTOs decide exactly what goes over the wire. Users appear
+  only as id + name, so no `PasswordHash`, security stamp or e-mail can leak.
+- **Nullable `int?` / enum `?` with `[Required]`**: a missing field fails validation instead of
+  silently becoming `0` / `Low` / `Submitted`.
+- **`EnumDataType`**: JSON numbers are accepted, but an undefined one (`"status": 99`) is a 400 with
+  a clear message (SPEC: status must be one of the five values).
+- **Enums as names** in JSON (`"InProgress"`) for readable responses and Postman tests.
+- **No type names in errors**: an unreadable value (`"status": "Done"`) is a 400 with "The input was not valid."
+- **Two layers**: the DTOs check shape and format; `QueryService` checks the rules (category exists,
+  legal transition, ownership).
+
+### Tests run (temporary echo controller, deleted afterwards)
+| Check | Result |
+|---|---|
+| Valid create, priority as `"High"` or `2` | 200; echoed back as `"High"` |
+| Empty create body | 400 listing Title, Description, CategoryId, Priority required |
+| `categoryId: 0` / `priority: 7` / `priority: "Urgent"` / 201-char title | 400 with the field's message ("Urgent": "The input was not valid.") |
+| Status `"InProgress"` / `3` / `99` / `"Done"` / missing | 200 / 200 (`"Resolved"`) / 400 / 400 / 400 |
+| Response with and without `isInternalNote`, empty message | 200 (defaults to false) / 400 |
+| Mapping of seeded query 3 | List and details fields as designed; status/priority as names; student, category, department and handler names; 3 replies with staff/student and internal-note flags |
+| Sensitive fields in the JSON | None (no passwordHash, securityStamp, normalizedEmail) |
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.

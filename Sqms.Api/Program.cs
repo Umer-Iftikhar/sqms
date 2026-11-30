@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -103,7 +104,16 @@ builder.Services.AddProblemDetails();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<RefreshTokenService>();
 
-builder.Services.AddControllers();
+// Enums travel as names ("InProgress", "High") instead of numbers, so JSON is readable
+// in Postman; numbers are still accepted on input.
+// AllowInputFormatterExceptionMessages = false: a body that cannot be read (e.g. "status": "Done")
+// still gets 400, but without .NET type names in the error message.
+builder.Services.AddControllers()
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.AllowInputFormatterExceptionMessages = false;
+    });
 // OpenAPI document at /openapi/v1.json in Development (from the project template).
 builder.Services.AddOpenApi();
 
