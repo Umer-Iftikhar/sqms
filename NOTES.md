@@ -54,6 +54,19 @@ not automated unit tests. `dotnet test` on the solution currently finds
 nothing to run (no error, no test projects). Leaving it that way unless a
 task later asks for a test project explicitly.
 
+## Progress-report Word documents
+Generated `Assignment-No-3-Progress-Report.docx` and `Assignment-No-4-Progress-Report.docx`
+in the project root, one per assignment, following the exact "Deliverables" report
+sections from each assignment brief (Assignment-No-3-...docx section 10,
+Assignment-No-4-...docx section 8). Only genuinely-true content is filled in
+(task status, the real data model/table descriptions, real problems hit so
+far); sections that depend on later phases (screenshots per role, ER diagram
+image, Postman results table) are explicitly marked Pending rather than
+faked, since almost nothing beyond solution/model scaffolding exists yet.
+Left both out of git, same as the two original assignment docx files the
+user placed in the folder (git status showed those as untracked, not
+ignored) - re-run the generator and overwrite as phases complete.
+
 ## Blockers
 None for tasks 1-5. The full SQL Server service (MSSQLSERVER) is stopped on
 this machine, but `sqllocaldb info` shows an `MSSQLLocalDB` instance is
