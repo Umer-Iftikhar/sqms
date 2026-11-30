@@ -38,7 +38,7 @@
 
 ## Phase 6: MVC wrap-up
 [x] Antiforgery + ModelState sweep
-[ ] Secrets check
+[x] Secrets check
 [ ] Screenshots per role, ER diagram, MVC report
 
 ## Phase 7: API auth

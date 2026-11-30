@@ -40,6 +40,11 @@ ScaffoldingReadMe.txt
 # dotenv environment variables file
 .env
 
+# Secrets and per-user files (real values live in user-secrets, outside the repo)
+secrets.json
+*.user
+.claude/settings.local.json
+
 # Others
 ~$*
 *~

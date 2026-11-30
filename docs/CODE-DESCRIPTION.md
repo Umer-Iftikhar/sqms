@@ -29,6 +29,7 @@ Runs on every Web start and only adds what is missing (idempotent).
 - 3 roles, 4 departments (Computer Science, Examinations, Accounts, Student Affairs),
   5 categories (Academic, Examination, Fee and Finance, Hostel, Other).
 - 5 users. **Demo password for all: `Pass@123`** (demo only, documented for the examiner).
+  Since Phase 6 it can be overridden with `Seed:DemoPassword` (user-secrets); see 2k.
 
 | Email | Role | Department |
 |---|---|---|
@@ -455,6 +456,41 @@ Query rows restored and the temporary staff user deleted afterwards.
 | Numeric id that is not yours (`Delete/999`) | Still 404 (ownership rule unchanged) |
 | Token copied from sara's page, posted with ali's cookie | 400 (tokens are tied to the logged-in user) |
 | Every POST form on 17 rendered pages (all roles) | Each form contains a token |
+
+## 2k. Phase 6 task 2: secrets check
+
+### What was checked
+| Check | Result |
+|---|---|
+| Tracked config (`appsettings*.json` in Web and Api, `launchSettings.json`, `Sqms.Api.http`, `.claude/settings.json`) | No secrets. Connection string uses Windows auth (`Trusted_Connection`, no password). Api `Jwt:Key` is an obvious sample value. |
+| Whole git history (23 commits), lines ever added matching password / pwd / user id / key / secret / bearer / private key | Only the sample JWT key, the documented demo password and Bootstrap code. No real secret ever committed. |
+| Files ever committed: `bin/`, `obj/`, `.vs/`, `secrets.json`, `.env`, `.pfx`, `.pem`, `.key` | None. |
+| EF migrations | No password hashes or users baked in (users are seeded at runtime). |
+| `EnableSensitiveDataLogging` (would log SQL parameter values) | Not used. |
+| User-secrets | Both projects had a `UserSecretsId`, but no `secrets.json` existed. |
+
+### Changes
+- **`.gitignore`**: added `secrets.json`, `*.user`, `.claude/settings.local.json` (the last was
+  only ignored by the global git config, not by the repo).
+- **Demo password read from configuration** (decision): `DbSeeder.SeedAsync(services, demoPassword)`;
+  Web passes `Configuration["Seed:DemoPassword"]`. If not set, the documented default
+  `Pass@123` is used so the examiner can still log in. Core does not read configuration
+  itself: the host passes the value in (same idea as `CurrentUser`). Only used when a seed
+  user is first created. Override with
+  `dotnet user-secrets set "Seed:DemoPassword" "<password>" --project Sqms.Web`.
+- **Real JWT key in Api user-secrets** (decision): a random 64-byte key (base64) was set
+  with `dotnet user-secrets set "Jwt:Key" ... --project Sqms.Api`. It lives in
+  `%APPDATA%\Microsoft\UserSecrets\<id>\secrets.json`, outside the repo; it overrides the
+  sample value in Development. Phase 7 will make the Api refuse to start if `Jwt:Key` is
+  still the sample value (e.g. on a machine without the user-secret).
+
+### Tests run
+| Check | Result |
+|---|---|
+| Fresh throwaway database `SqmsDB_SeedTest`, `Seed__DemoPassword=Other@456` | Seed users log in with `Other@456`; `Pass@123` rejected |
+| Fresh throwaway database, setting not present | Seed users log in with `Pass@123`; `Other@456` rejected |
+| Real `SqmsDB` | Untouched (5 users, 5 queries, 5 responses); test database dropped |
+| Api `secrets.json` | Contains only `Jwt:Key`, 88 chars, not the sample, stored outside the repo |
 
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell

@@ -47,7 +47,9 @@ builder.Services.AddControllersWithViews();
 var app = builder.Build();
 
 // Seed roles, admin, departments, categories and demo data (idempotent).
-await DbSeeder.SeedAsync(app.Services);
+// The demo password comes from configuration (user-secrets locally) if set;
+// otherwise the seeder uses its documented default.
+await DbSeeder.SeedAsync(app.Services, app.Configuration["Seed:DemoPassword"]);
 
 if (!app.Environment.IsDevelopment())
 {

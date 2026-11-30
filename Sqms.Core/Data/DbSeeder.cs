@@ -13,12 +13,19 @@ namespace Sqms.Core.Data;
 // Run `dotnet ef database update` first so the tables exist.
 public static class DbSeeder
 {
-    // DEMO ONLY: well-known passwords for the seeded accounts, documented in the
-    // report so the examiner can log in. Not a secret; change them for real use.
-    public const string DemoPassword = "Pass@123";
+    // DEMO ONLY: fallback password for the seeded accounts when the host does not
+    // configure one. Documented in the report so the examiner can log in.
+    // A different password can be set without changing code:
+    //   dotnet user-secrets set "Seed:DemoPassword" "<password>" --project Sqms.Web
+    public const string DefaultDemoPassword = "Pass@123";
 
-    public static async Task SeedAsync(IServiceProvider services)
+    // demoPassword comes from the host's configuration ("Seed:DemoPassword"); the host
+    // passes it in, so Core does not depend on configuration. It is only used when a
+    // seed user is first created; existing accounts keep their current password.
+    public static async Task SeedAsync(IServiceProvider services, string? demoPassword = null)
     {
+        string password = string.IsNullOrWhiteSpace(demoPassword) ? DefaultDemoPassword : demoPassword;
+
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -57,11 +64,11 @@ public static class DbSeeder
         int examsId = (await db.Departments.FirstAsync(d => d.Name == "Examinations")).Id;
 
         // 3. Users (one admin, two staff in different departments, two students)
-        var admin = await EnsureUserAsync(userManager, "admin@sqms.local", "System Admin", "", Roles.Admin, null);
-        var csStaff = await EnsureUserAsync(userManager, "cs.staff@sqms.local", "Ahmed Khan", "", Roles.Staff, csId);
-        var examStaff = await EnsureUserAsync(userManager, "exam.staff@sqms.local", "Ayesha Malik", "", Roles.Staff, examsId);
-        var ali = await EnsureUserAsync(userManager, "ali@sqms.local", "Ali Raza", "FA23-BCS-001", Roles.Student, null);
-        var sara = await EnsureUserAsync(userManager, "sara@sqms.local", "Sara Ahmed", "FA23-BCS-002", Roles.Student, null);
+        var admin = await EnsureUserAsync(userManager, password, "admin@sqms.local", "System Admin", "", Roles.Admin, null);
+        var csStaff = await EnsureUserAsync(userManager, password, "cs.staff@sqms.local", "Ahmed Khan", "", Roles.Staff, csId);
+        var examStaff = await EnsureUserAsync(userManager, password, "exam.staff@sqms.local", "Ayesha Malik", "", Roles.Staff, examsId);
+        var ali = await EnsureUserAsync(userManager, password, "ali@sqms.local", "Ali Raza", "FA23-BCS-001", Roles.Student, null);
+        var sara = await EnsureUserAsync(userManager, password, "sara@sqms.local", "Sara Ahmed", "FA23-BCS-002", Roles.Student, null);
 
         // 4. Sample queries in different statuses (only on an empty database)
         if (await db.Queries.AnyAsync())
@@ -122,7 +129,7 @@ public static class DbSeeder
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(UserManager<ApplicationUser> userManager,
-        string email, string fullName, string registrationNo, string role, int? departmentId)
+        string password, string email, string fullName, string registrationNo, string role, int? departmentId)
     {
         var user = await userManager.FindByEmailAsync(email);
         if (user != null)
@@ -141,7 +148,7 @@ public static class DbSeeder
             IsActive = true
         };
 
-        var result = await userManager.CreateAsync(user, DemoPassword);
+        var result = await userManager.CreateAsync(user, password);
         if (!result.Succeeded)
         {
             throw new InvalidOperationException(
