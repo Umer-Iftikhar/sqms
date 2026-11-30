@@ -1,4 +1,6 @@
-﻿@{
+﻿@model HomeViewModel
+@using Sqms.Core.Enums
+@{
     ViewData["Title"] = "Home";
 }
 
@@ -14,5 +16,59 @@
 else
 {
     <h1 class="h3">Welcome, @(User.FindFirst("FullName")?.Value ?? User.Identity.Name)</h1>
-    <p class="text-muted">Use the menu above to get started.</p>
+
+    @if (Model.StaffSummary is { } staff)
+    {
+        @if (staff.DepartmentName == null)
+        {
+            <div class="alert alert-warning mt-3">
+                You are not assigned to a department yet. Please ask the admin to assign you to one.
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">@staff.DepartmentName department</p>
+
+            @* Open = Assigned + InProgress. The total is not a link (no single status filter
+               matches two statuses); the two cards next to it open the filtered list. *@
+            <div class="row g-3 mt-1">
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm border-primary">
+                        <div class="card-body text-center">
+                            <div class="display-5 fw-semibold">@staff.OpenCount</div>
+                            <div>Open queries</div>
+                            <div class="small text-muted">Assigned + In progress</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <a class="card h-100 text-decoration-none text-reset shadow-sm" asp-controller="Staff" asp-action="Index" asp-route-status="@((int)QueryStatus.Assigned)">
+                        <div class="card-body text-center">
+                            <div class="display-6">@staff.AssignedCount</div>
+                            <partial name="_StatusBadge" model="QueryStatus.Assigned" />
+                            <div class="small text-muted mt-1">New, not started</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <a class="card h-100 text-decoration-none text-reset shadow-sm" asp-controller="Staff" asp-action="Index" asp-route-status="@((int)QueryStatus.InProgress)">
+                        <div class="card-body text-center">
+                            <div class="display-6">@staff.InProgressCount</div>
+                            <partial name="_StatusBadge" model="QueryStatus.InProgress" />
+                            <div class="small text-muted mt-1">Being worked on</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            @if (staff.OpenCount == 0)
+            {
+                <p class="text-success mt-3">Nothing waiting. All caught up!</p>
+            }
+        }
+    }
+    else
+    {
+        <p class="text-muted">Use the menu above to get started.</p>
+    }
 }

@@ -34,7 +34,7 @@
 ## Phase 5: MVC staff
 [x] Department list with filters
 [x] Reply, status change, internal notes
-[ ] Open-count on staff home
+[x] Open-count on staff home
 
 ## Phase 6: MVC wrap-up
 [ ] Antiforgery + ModelState sweep

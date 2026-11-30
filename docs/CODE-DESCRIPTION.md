@@ -398,6 +398,36 @@ Query rows restored and the temporary staff user deleted afterwards.
 
 Query rows and responses restored to their exact previous state afterwards.
 
+## 2i. Phase 5 task 3: open-query count on staff home (`Sqms.Web`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Controllers/HomeController.cs` | Now takes `QueryService` + `CatalogService`. For staff: open count (`GetOpenCountAsync`), Assigned / InProgress counts (`GetStatusCountsAsync`), department name. |
+| `ViewModels/HomeViewModel.cs` | `StaffSummary` (null for students, admins and anonymous users). |
+| `Views/Home/Index.cshtml` | Staff: "Open queries" total, plus Assigned ("new, not started") and In progress cards linking to `/Staff?status=...`; "All caught up" when 0; warning if no department. |
+
+### Why it is built this way (viva)
+- **Same department rule as the lists**: the counts go through `QueryService.VisibleTo`,
+  so staff only ever count their own department. Computed in SQL (`COUNT` / `GROUP BY`).
+- **Open = Assigned + InProgress**: work that still needs staff. Resolved waits for the
+  student, Closed is finished.
+- **The total card is not a link**: no single status filter matches two statuses (a link
+  to the whole list would show Resolved/Closed too, so the numbers would not match).
+  The Assigned and In progress cards do link to exactly matching lists.
+- Home stays public (no `[Authorize]` on `HomeController`); counts are only computed for staff.
+
+### Tests run
+| Check | Result |
+|---|---|
+| Anonymous / student / admin home | No counts (login buttons / welcome) |
+| cs.staff and exam.staff counts (seed) | Match the database for their own department |
+| Assigned / In progress links | List shows the same number of rows |
+| Staff starts a query, admin assigns one, staff resolves one, admin moves one between departments | Counts follow every change, in both departments; "All caught up" at 0 |
+| Staff member with no department | Warning, no counts |
+
+Query rows restored and the temporary staff user deleted afterwards.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.
