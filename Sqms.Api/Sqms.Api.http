@@ -1,6 +1,14 @@
-@Sqms.Api_HostAddress = http://localhost:5253
+@baseUrl = http://localhost:5253
 
-GET {{Sqms.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Login (demo accounts use Pass@123)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
 
-###
+{
+  "email": "admin@sqms.local",
+  "password": "Pass@123"
+}
+
+### Who am I (paste the accessToken from the login response)
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer <accessToken>

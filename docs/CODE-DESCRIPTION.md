@@ -539,6 +539,55 @@ a student with no department, and the empty-category message still work.
 | Delete a user who has 2 tokens (rolled back) | Tokens 2 -> 0 (cascade) |
 | Existing data | Unchanged (5 users, 4 queries, 4 responses); MVC app starts, admin and student pages load |
 
+## 2n. Phase 7 task 2: JWT setup, TokenService, login (`Sqms.Api`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Program.cs` | DbContext; `AddIdentityCore` + roles (no cookies); JWT bearer as the only scheme; services; idempotent seeder. |
+| `Auth/JwtSettings.cs` | `Jwt` config section. `Validate()` stops startup if the key is missing, is the public sample value, or is shorter than 32 bytes. |
+| `Auth/TokenService.cs` | Creates the 15-minute access token (HS256). Claims: `sub`, `email`, `name`, `jti`, `role`, `departmentId` (staff only). |
+| `Auth/RefreshTokenService.cs` | `CreateAsync`: 64 random bytes (base64), stores only the SHA-256 hex hash, 7-day expiry. `Hash()` reused in task 3. |
+| `Infrastructure/ClaimsPrincipalExtensions.cs` | `User.ToCurrentUser()` from JWT claims (same `CurrentUser` the Web builds from the cookie). |
+| `Dtos/Auth/AuthDtos.cs` | `LoginRequest` (Required, EmailAddress), `AuthResponse`, `UserDto` (no password data). |
+| `Controllers/AuthController.cs` | `POST /api/auth/login` (200/400/401), `GET /api/auth/me` (200/401, extra endpoint to check a token). |
+| `Sqms.Core/Common/SqmsClaimTypes.cs` | Added `Role = "role"`. |
+| Removed | Template `WeatherForecastController` and `WeatherForecast`; `Sqms.Api.http` now has login + me samples. |
+
+### Why it is built this way (viva)
+- **`AddIdentityCore`, not `AddIdentity`**: we only need `UserManager` (check password, read
+  roles). `AddIdentity` would also add cookie authentication, which the API must not use.
+- **Same rules as the MVC login**: one message for unknown e-mail and wrong password; inactive
+  users refused only after the correct password (so the message does not reveal accounts).
+- **`MapInboundClaims = false`**: claim names stay exactly as written in the token (`sub`,
+  `role`), and `RoleClaimType = "role"` makes `[Authorize(Roles = ...)]` work with them.
+- **`ClockSkew = 30 s`** instead of the default 5 minutes, so a 15-minute token is not accepted
+  for ~20 minutes.
+- **Fail fast on a weak key**: the sample key is public (it is in the repository), so tokens
+  signed with it could be forged. The real key is in user-secrets.
+- **Refresh token**: random, stored only as a hash, returned once. Access token is short-lived
+  and checked without a database call; the refresh token is long-lived and checked in the database
+  (so it can be revoked).
+- **Known limit** (ARCHITECTURE 4): an access token issued before a user is deactivated stays
+  valid until it expires (max 15 min); login and refresh refuse inactive users.
+
+### Tests run (HttpClient against the running Api, port 5253)
+| Check | Result |
+|---|---|
+| Start with the sample key / a 13-char key | Refuses to start with a clear message |
+| Admin / cs.staff / ali login | 200; role claim Admin / Staff / Student; `departmentId` = 1 for cs.staff only; 15-minute access token; refresh token 7 days |
+| Response body | `tokenType, accessToken, accessTokenExpiresOn, refreshToken, refreshTokenExpiresOn, user`; no password hash |
+| Wrong password / unknown e-mail | 401, same "Invalid email or password." |
+| Empty body / invalid e-mail / malformed JSON | 400 with field messages |
+| Inactive user, right password / wrong password | 401 "deactivated" / 401 "Invalid email or password." |
+| Stored refresh token | 64-char hash = SHA-256(token); plaintext token never stored; one row per login |
+| `/me` with valid admin / staff token | 200 with the right user, role, department |
+| `/me` with no token | 401 + `WWW-Authenticate: Bearer`, no redirect |
+| Garbage token, role changed to Admin (signature kept), forged with the sample key, `alg=none`, wrong audience, expired 2 min ago | 401 |
+| Expired 10 s ago | 200 (inside the 30 s clock skew, as configured) |
+
+Test refresh tokens deleted and sara re-activated afterwards.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.

@@ -43,7 +43,7 @@
 
 ## Phase 7: API auth
 [x] RefreshTokens entity + migration
-[ ] JWT setup, TokenService, login
+[x] JWT setup, TokenService, login
 [ ] Refresh with rotation and reuse detection, logout
 [ ] 401/403 for /api paths
 
