@@ -2,8 +2,8 @@
 
 ## Phase 0: Setup
 [x] Create solution with Core, Web, Api; add project references
-[ ] Add packages; sample appsettings; user-secrets
-[ ] .gitignore (bin/obj/.vs/secrets)
+[x] Add packages; sample appsettings; user-secrets
+[x] .gitignore (bin/obj/.vs/secrets)
 
 ## Phase 1: Core
 [ ] Enums and models (incl. WasReopened)
