@@ -1,0 +1,67 @@
+@model DashboardViewModel
+@using Sqms.Core.Enums
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Dashboard</h1>
+    <span class="text-muted">@Model.Total queries in total</span>
+</div>
+
+@if (Model.AwaitingAssignment > 0)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center">
+        <span><strong>@Model.AwaitingAssignment</strong> query(s) waiting to be assigned to a department.</span>
+        <a class="btn btn-sm btn-warning" asp-action="Queries" asp-route-status="@((int)QueryStatus.Submitted)">Assign now</a>
+    </div>
+}
+
+<h2 class="h5">Queries per status</h2>
+@* One card per status, in lifecycle order. Each card links to the filtered All Queries list. *@
+<div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+    @foreach (var (status, count) in Model.StatusCounts)
+    {
+        <div class="col">
+            <a class="card h-100 text-decoration-none text-reset shadow-sm"
+               asp-action="Queries" asp-route-status="@((int)status)">
+                <div class="card-body text-center">
+                    <div class="display-6">@count</div>
+                    <partial name="_StatusBadge" model="status" />
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<h2 class="h5">Queries per department</h2>
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Department</th>
+                <th class="text-center">Open <span class="small text-muted fw-normal">(Assigned + In progress)</span></th>
+                <th class="text-center">Total</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model.DepartmentCounts)
+            {
+                <tr>
+                    <td>@d.DepartmentName</td>
+                    <td class="text-center">@(d.DepartmentId == null ? "-" : d.Open.ToString())</td>
+                    <td class="text-center">@d.Total</td>
+                    <td class="text-end">
+                        @* No link on "Unassigned": it is Submitted queries plus any the admin
+                           closed before assigning, which no single list filter matches. *@
+                        @if (d.DepartmentId != null)
+                        {
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Queries" asp-route-departmentId="@d.DepartmentId">View</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

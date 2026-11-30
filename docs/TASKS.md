@@ -29,7 +29,7 @@
 [x] User management, staff-to-department
 [x] Department and category CRUD (block delete if in use)
 [x] All queries, assign/reassign
-[ ] Dashboard counts per status and department
+[x] Dashboard counts per status and department
 
 ## Phase 5: MVC staff
 [ ] Department list with filters

@@ -7,7 +7,8 @@ using Sqms.Core.Models;
 namespace Sqms.Core.Services;
 
 // One row of the "queries per department" dashboard table.
-public record DepartmentCount(string DepartmentName, int Count);
+// DepartmentId is null for the "Unassigned" row. Open = Assigned or InProgress.
+public record DepartmentCount(int? DepartmentId, string DepartmentName, int Total, int Open);
 
 // ALL query rules live here so Web (MVC) and Api enforce exactly the same thing:
 // - who can see which query (visibility),
@@ -373,15 +374,22 @@ public class QueryService
     }
 
     // Admin dashboard: queries per department (unassigned queries counted separately).
+    // One SQL query for the departments: both counts become COUNT sub-queries.
     public async Task<List<DepartmentCount>> GetDepartmentCountsAsync()
     {
         var counts = await _db.Departments.AsNoTracking()
             .OrderBy(d => d.Name)
-            .Select(d => new DepartmentCount(d.Name, d.Queries.Count))
+            .Select(d => new DepartmentCount(
+                d.Id,
+                d.Name,
+                d.Queries.Count,
+                d.Queries.Count(q => q.Status == QueryStatus.Assigned || q.Status == QueryStatus.InProgress)))
             .ToListAsync();
 
+        // A query has no department while Submitted, or if the admin closed it before
+        // assigning it. Neither is "open" (Assigned/InProgress), so Open is 0 here.
         int unassigned = await _db.Queries.AsNoTracking().CountAsync(q => q.DepartmentId == null);
-        counts.Add(new DepartmentCount("Unassigned", unassigned));
+        counts.Add(new DepartmentCount(null, "Unassigned", unassigned, 0));
         return counts;
     }
 

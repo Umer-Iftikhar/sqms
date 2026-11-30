@@ -12,8 +12,8 @@ using Sqms.Web.ViewModels.Queries;
 
 namespace Sqms.Web.Controllers;
 
-// Admin area: users, departments, categories and all queries (assign/reassign,
-// close). The dashboard is added in Phase 4 task 4.
+// Admin area: dashboard, users, departments, categories and all queries
+// (assign/reassign, close).
 // The rules themselves (staff need a department, admin cannot deactivate themselves,
 // one role per user) live in AdminService; this controller only maps forms <-> service.
 [Authorize(Roles = Roles.Admin)]
@@ -36,11 +36,28 @@ public class AdminController : Controller
         _signInManager = signInManager;
     }
 
-    // Dashboard comes in Phase 4 task 4; until then the menu's "Dashboard" opens Users.
+    // ---------- Dashboard ----------
+
+    // Counts per status and per department. Both are computed in SQL (GROUP BY / COUNT),
+    // not by loading every query into memory.
     [HttpGet]
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return RedirectToAction(nameof(Users));
+        var statusCounts = await _queryService.GetStatusCountsAsync(User.ToCurrentUser());
+        var departmentCounts = await _queryService.GetDepartmentCountsAsync();
+
+        var model = new DashboardViewModel
+        {
+            StatusCounts = statusCounts,
+            DepartmentCounts = departmentCounts.Select(d => new DepartmentCountViewModel
+            {
+                DepartmentId = d.DepartmentId,
+                DepartmentName = d.DepartmentName,
+                Total = d.Total,
+                Open = d.Open
+            }).ToList()
+        };
+        return View(model);
     }
 
     // ---------- Users: list ----------

@@ -296,6 +296,35 @@ Temporary departments, categories and users were removed and query 5 restored af
 
 All query rows were restored to their exact previous state afterwards.
 
+## 2f. Phase 4 task 4: admin dashboard (`Sqms.Web`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Sqms.Core/Services/QueryService.cs` | `DepartmentCount` now `(DepartmentId?, DepartmentName, Total, Open)`; `GetDepartmentCountsAsync` also counts open (Assigned + InProgress) per department. |
+| `Controllers/AdminController.cs` | `Index` is now the dashboard (was a temporary redirect to Users). |
+| `ViewModels/Admin/DashboardViewModel.cs` | Status counts (all five, lifecycle order), department rows, total, "awaiting assignment". |
+| `Views/Admin/Index.cshtml` | Alert with "Assign now" when queries are Submitted; one card per status; per-department table (open / total). |
+
+### Why it is built this way (viva)
+- **Counted in SQL** (`GROUP BY Status`, `COUNT` sub-queries per department), not by
+  loading all queries into memory.
+- **Every status shown, even with 0**: `GetStatusCountsAsync` fills missing statuses with 0.
+- **Cards and department rows link to the filtered All Queries list**, so the dashboard
+  is also navigation.
+- **"Unassigned" row has no link**: it is Submitted queries *plus* any the admin closed
+  before assigning (seed query 5), so no single filter matches it. Found by the test below.
+
+### Tests run
+| Check | Result |
+|---|---|
+| Student / staff / anonymous open `/Admin` | Access Denied / Login |
+| Status cards and department table (seed data) | Match the database exactly |
+| Every card / department link | Filtered list shows the same number of rows |
+| After assigning query 1 and closing query 4 | Cards, department rows and the alert update correctly |
+
+Query rows were restored to their exact previous state afterwards.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.
@@ -325,8 +354,7 @@ All query rows were restored to their exact previous state afterwards.
 Test accounts created during testing were deleted afterwards.
 
 ## 5. Known notes
-- Menu link for Staff pages returns 404 until Phase 5; admin "Dashboard" opens
-  Users until Phase 4 task 4.
+- Menu link for Staff pages returns 404 until Phase 5.
 - `docs/CODE-EXPLANATION.md` (untracked) is an older long-form walkthrough
   frozen at commit `b9fd4d5`; this file is the current one.
 - On this machine Git Bash hits fork errors under load; run test scripts from PowerShell.
