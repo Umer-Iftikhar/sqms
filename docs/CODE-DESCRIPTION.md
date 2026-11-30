@@ -756,6 +756,59 @@ Test tokens deleted and users restored afterwards.
 
 Test data removed and seed queries restored exactly afterwards.
 
+## 2s. Phase 8 task 3: role + ownership + department checks, status codes
+
+Every endpoint was called by every kind of caller against the four seeded queries.
+Expected codes were written down first (from SPEC 4); each mutating call was undone before
+the next one, so every cell starts from the same seed data. No code changes were needed.
+
+Seed: q1 = ali, Submitted, no department | q2 = ali, Assigned, CS | q3 = sara, InProgress,
+Examinations (has an internal note) | q4 = sara, Resolved, CS. cs = cs.staff (CS), ex = exam.staff (Examinations).
+
+| Case | anon | ali | sara | cs | ex | admin |
+|---|---|---|---|---|---|---|
+| GET list | 401 | 403 | 403 | 200 (q2, q4) | 200 (q3) | 200 (all) |
+| GET q1 | 401 | 200 | 404 | 404 | 404 | 200 |
+| GET q2 | 401 | 200 | 404 | 200 | 404 | 200 |
+| GET q3 | 401 | 404 | 200 | 404 | 200 | 200 |
+| GET q4 | 401 | 404 | 200 | 200 | 404 | 200 |
+| GET q9999 | 401 | 404 | 404 | 404 | 404 | 404 |
+| POST create | 401 | 201 | 201 | 403 | 403 | 403 |
+| PUT q1 Submitted -> InProgress | 401 | 403 | 403 | 404 | 404 | 400 |
+| PUT q2 Assigned -> InProgress | 401 | 403 | 403 | 204 | 404 | 204 |
+| PUT q3 InProgress -> Resolved | 401 | 403 | 403 | 404 | 204 | 204 |
+| PUT q4 Resolved -> Closed | 401 | 403 | 403 | 400 | 404 | 204 |
+| PUT q9999 | 401 | 403 | 403 | 404 | 404 | 404 |
+| POST reply q1 | 401 | 201 | 404 | 404 | 404 | 403 |
+| POST reply q2 | 401 | 201 | 404 | 201 | 404 | 403 |
+| POST reply q3 | 401 | 404 | 201 | 404 | 201 | 403 |
+| POST reply q4 | 401 | 404 | 201 | 201 | 404 | 403 |
+| POST internal note q2 | 401 | 400 | 404 | 201 | 404 | 403 |
+| DELETE a new query (created by ali) | 401 | 403 | 403 | 403 | 403 | 204 |
+| DELETE q9999 | 401 | 403 | 403 | 403 | 403 | 404 |
+
+**Result: 114 / 114 cells as expected; every 4xx has a ProblemDetails JSON body.**
+
+How to read it (viva):
+- **401** = no valid token. **403** = this *role* may not use the endpoint (student listing,
+  staff/admin creating, student changing status or deleting, admin replying).
+- **404** = the caller's role is allowed, but the query is not theirs / not their department
+  (or does not exist). It is never 403, so a caller cannot tell "exists but not yours" from "missing".
+- **400** = allowed and visible, but the business rule says no (admin cannot skip Submitted ->
+  InProgress, staff cannot close, students cannot add internal notes).
+
+Extra checks:
+| Check | Result |
+|---|---|
+| Expired admin token | 401 |
+| ali's token edited to `role: Admin`, DELETE q1 | 401 (signature check); q1 not deleted |
+| cs.staff's token edited to `departmentId: 2`, GET q3 | 401 |
+| Deactivated user: old access token / refresh / login | 200 (documented limit, max 15 min) / 401 / 401 |
+
+Note: in the first run the admin "DELETE q1" cell really deleted seeded query 1 and the test's
+restore step could not recreate it. It was re-inserted with its original id and values, and the
+test was changed to delete a throwaway query instead; the second run above is clean.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.

@@ -50,7 +50,7 @@
 ## Phase 8: API endpoints
 [x] DTOs
 [x] GET list, GET by id, POST query, PUT status, POST response, DELETE
-[ ] Role + ownership + department checks, correct status codes
+[x] Role + ownership + department checks, correct status codes
 
 ## Phase 9: Postman + report
 [ ] Collection, environment, >=3 pm.test per request
