@@ -1,0 +1,13 @@
+@model Sqms.Core.Enums.QueryStatus
+@* One colour per status, reused by every query list/details page. *@
+@{
+    var css = Model switch
+    {
+        Sqms.Core.Enums.QueryStatus.Submitted => "bg-secondary",
+        Sqms.Core.Enums.QueryStatus.Assigned => "bg-info text-dark",
+        Sqms.Core.Enums.QueryStatus.InProgress => "bg-warning text-dark",
+        Sqms.Core.Enums.QueryStatus.Resolved => "bg-success",
+        _ => "bg-dark"   // Closed
+    };
+}
+<span class="badge @css">@Model</span>

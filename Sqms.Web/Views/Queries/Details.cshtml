@@ -1,0 +1,106 @@
+@model QueryDetailsViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<a asp-action="Index" class="small">&larr; Back to my queries</a>
+
+<div class="card shadow-sm mt-2 mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+            <h1 class="h4 mb-1">@Model.Title</h1>
+            <partial name="_StatusBadge" model="Model.Status" />
+        </div>
+        <p class="text-muted small mb-3">
+            @Model.CategoryName &middot; @Model.Priority priority &middot;
+            @(Model.DepartmentName ?? "Not assigned yet") &middot;
+            submitted @Model.CreatedOn.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+            @if (Model.WasReopened)
+            {
+                <span class="badge bg-light text-dark border ms-1">Reopened once</span>
+            }
+        </p>
+        @* white-space: pre-wrap keeps the student's line breaks; Razor still HTML-encodes the text. *@
+        <p class="mb-0" style="white-space: pre-wrap;">@Model.Description</p>
+
+        @if (Model.CanEditOrDelete)
+        {
+            <div class="mt-3 d-flex gap-2">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Edit</a>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline"
+                      onsubmit="return confirm('Delete this query permanently?');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+
+@* Shown only when the query is Resolved. Each button is its own POST form with an antiforgery token. *@
+@if (Model.CanClose)
+{
+    <div class="alert alert-success d-flex flex-wrap align-items-center gap-2">
+        <span class="me-auto">Staff marked this query as resolved. Are you satisfied with the answer?</span>
+        <form asp-action="Close" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <button type="submit" class="btn btn-success btn-sm">Yes, close query</button>
+        </form>
+        @if (Model.CanReopen)
+        {
+            <form asp-action="Reopen" asp-route-id="@Model.Id" method="post" class="d-inline"
+                  onsubmit="return confirm('A query can be reopened only once. Reopen it now?');">
+                <button type="submit" class="btn btn-outline-danger btn-sm">No, reopen</button>
+            </form>
+        }
+        else
+        {
+            <span class="small text-muted">(already reopened once)</span>
+        }
+    </div>
+}
+
+<h2 class="h5">Conversation</h2>
+
+@if (Model.Responses.Count == 0)
+{
+    <p class="text-muted">No replies yet.</p>
+}
+else
+{
+    @foreach (var r in Model.Responses)
+    {
+        <div class="card mb-2 @(r.IsFromStudent ? "border-primary-subtle ms-5" : "bg-light me-5")">
+            <div class="card-body py-2">
+                <div class="small text-muted mb-1">
+                    <strong>@(r.IsFromStudent ? "You" : r.ResponderName)</strong>
+                    &middot; @r.CreatedOn.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                </div>
+                <div style="white-space: pre-wrap;">@r.Message</div>
+            </div>
+        </div>
+    }
+}
+
+@if (Model.CanReply)
+{
+    <div class="card shadow-sm mt-3">
+        <div class="card-body">
+            <form asp-action="Reply" asp-route-id="@Model.Id" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+                <div class="mb-2">
+                    <label asp-for="Reply.Message" class="form-label"></label>
+                    <textarea asp-for="Reply.Message" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Reply.Message" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Send reply</button>
+            </form>
+        </div>
+    </div>
+}
+else
+{
+    <p class="text-muted mt-3">This query is closed; no more replies can be added.</p>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
