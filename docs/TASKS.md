@@ -32,7 +32,7 @@
 [x] Dashboard counts per status and department
 
 ## Phase 5: MVC staff
-[ ] Department list with filters
+[x] Department list with filters
 [ ] Reply, status change, internal notes
 [ ] Open-count on staff home
 

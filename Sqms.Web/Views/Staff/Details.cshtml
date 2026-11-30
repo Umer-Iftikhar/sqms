@@ -1,0 +1,50 @@
+@model StaffQueryDetailsViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<a asp-action="Index" class="small">&larr; Back to department queries</a>
+
+<div class="card shadow-sm mt-2 mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+            <h1 class="h4 mb-1">@Model.Title</h1>
+            <partial name="_StatusBadge" model="Model.Status" />
+        </div>
+        <p class="text-muted small mb-3">
+            @Model.StudentName &middot; @Model.CategoryName &middot; @Model.Priority priority &middot;
+            @Model.DepartmentName &middot;
+            handled by @(Model.AssignedStaffName ?? "nobody yet") &middot;
+            submitted @Model.CreatedOn.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+            @if (Model.WasReopened)
+            {
+                <span class="badge bg-light text-dark border ms-1">Reopened once</span>
+            }
+        </p>
+        <p class="mb-0" style="white-space: pre-wrap;">@Model.Description</p>
+    </div>
+</div>
+
+<h2 class="h5">Conversation</h2>
+@if (Model.Responses.Count == 0)
+{
+    <p class="text-muted">No replies yet.</p>
+}
+@foreach (var r in Model.Responses)
+{
+    @* Internal notes are for staff/admin only; QueryService removes them for students. *@
+    <div class="card mb-2 @(r.IsInternalNote ? "border-warning" : r.IsFromStudent ? "border-primary-subtle me-5" : "bg-light ms-5")">
+        <div class="card-body py-2">
+            <div class="small text-muted mb-1">
+                <strong>@r.ResponderName</strong>
+                @(r.IsFromStudent ? "(student)" : "(staff)")
+                &middot; @r.CreatedOn.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                @if (r.IsInternalNote)
+                {
+                    <span class="badge bg-warning text-dark ms-1">Internal note</span>
+                }
+            </div>
+            <div style="white-space: pre-wrap;">@r.Message</div>
+        </div>
+    </div>
+}

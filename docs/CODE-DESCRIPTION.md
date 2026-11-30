@@ -325,6 +325,40 @@ All query rows were restored to their exact previous state afterwards.
 
 Query rows were restored to their exact previous state afterwards.
 
+## 2g. Phase 5 task 1: staff department list (`Sqms.Web`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Controllers/StaffController.cs` | `[Authorize(Roles = Staff)]`. `Index` (department list, status/priority filters), `Details` (read-only for now; reply, status and notes come in task 2). |
+| `ViewModels/Staff/StaffQueryViewModels.cs` | List page (department name, filters, rows) and details (incl. internal notes). |
+| `Views/Staff/Index.cshtml` | Department badge, GET filter form, table with student, category, handler, priority (High in red), status. |
+| `Views/Staff/Details.cshtml` | Query + conversation with internal notes labelled. |
+
+### Why it is built this way (viva)
+- **Department check lives in `QueryService`** (`VisibleTo`): staff only get queries whose
+  `DepartmentId` equals their `departmentId` claim. Another department's query, an
+  unassigned one or a missing id all return **404** (ids cannot be probed).
+- **The department comes from the login cookie claim**, not from the URL or a form, so a
+  staff member cannot ask for another department. When the admin moves them, the security
+  stamp signs them out and the new claim is issued at next login.
+- **A staff member with no department sees nothing** and gets a clear message.
+- **Admin is not given staff pages** (`Roles = Staff` only); admin has their own All Queries page.
+
+### Tests run (cs.staff = Computer Science, exam.staff = Examinations)
+| Check | Result |
+|---|---|
+| Student / admin open `/Staff`; anonymous | Access Denied / Login |
+| cs.staff list / exam.staff list | Exactly the ids of their department in the database (2,4 / 3) |
+| Filters (status, priority, combined); empty result; invalid values | Match database; "No queries match"; invalid ignored |
+| exam.staff opens query 3 (own dept) | 200, internal note shown and labelled |
+| cs.staff opens query 3 (other dept), query 1 (unassigned), 9999 | 404 |
+| Staff uses the student route `/Queries/Details/2` | Access Denied |
+| Admin reassigns query 3 to Computer Science | Moves from exam.staff's list (now 404) to cs.staff's list (200) |
+| Staff member with no department | Warning message, no rows, details 404 |
+
+Query rows restored and the temporary staff user deleted afterwards.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.
@@ -354,7 +388,6 @@ Query rows were restored to their exact previous state afterwards.
 Test accounts created during testing were deleted afterwards.
 
 ## 5. Known notes
-- Menu link for Staff pages returns 404 until Phase 5.
 - `docs/CODE-EXPLANATION.md` (untracked) is an older long-form walkthrough
   frozen at commit `b9fd4d5`; this file is the current one.
 - On this machine Git Bash hits fork errors under load; run test scripts from PowerShell.
