@@ -22,6 +22,29 @@
             }
         </p>
         <p class="mb-0" style="white-space: pre-wrap;">@Model.Description</p>
+
+        @* Only the next legal step is shown. Each button is its own POST form with an
+           antiforgery token; QueryService checks the transition again. *@
+        @if (Model.CanStart)
+        {
+            <form asp-action="ChangeStatus" asp-route-id="@Model.Id" method="post" class="mt-3">
+                <input type="hidden" name="newStatus" value="@Sqms.Core.Enums.QueryStatus.InProgress" />
+                <button type="submit" class="btn btn-warning btn-sm">Start working (In progress)</button>
+                <span class="small text-muted ms-2">You will become the handler of this query.</span>
+            </form>
+        }
+        @if (Model.CanResolve)
+        {
+            <form asp-action="ChangeStatus" asp-route-id="@Model.Id" method="post" class="mt-3"
+                  onsubmit="return confirm('Mark this query as resolved? The student will be asked to close or reopen it.');">
+                <input type="hidden" name="newStatus" value="@Sqms.Core.Enums.QueryStatus.Resolved" />
+                <button type="submit" class="btn btn-success btn-sm">Mark as resolved</button>
+            </form>
+        }
+        @if (Model.Status == Sqms.Core.Enums.QueryStatus.Resolved)
+        {
+            <p class="small text-muted mt-3 mb-0">Waiting for the student to close or reopen this query.</p>
+        }
     </div>
 </div>
 
@@ -47,4 +70,33 @@
             <div style="white-space: pre-wrap;">@r.Message</div>
         </div>
     </div>
+}
+
+@if (Model.CanReply)
+{
+    <div class="card shadow-sm mt-3">
+        <div class="card-body">
+            <form asp-action="Reply" asp-route-id="@Model.Id" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+                <div class="mb-2">
+                    <label asp-for="Reply.Message" class="form-label"></label>
+                    <textarea asp-for="Reply.Message" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Reply.Message" class="text-danger small"></span>
+                </div>
+                <div class="form-check mb-2">
+                    <input asp-for="Reply.IsInternalNote" class="form-check-input" />
+                    <label asp-for="Reply.IsInternalNote" class="form-check-label"></label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Send</button>
+            </form>
+        </div>
+    </div>
+}
+else
+{
+    <p class="text-muted mt-3">This query is closed; no more replies can be added.</p>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
 }

@@ -157,8 +157,8 @@ model is posted. The id always comes from the URL, not a hidden field.
 | New student vs ali's query (GET / POST Delete), ali vs new student's query | 404 both ways |
 
 Still to check: client-side validation and look of the pages in a real browser;
-reopen with a real staff "resolve" (after Phase 5); admin assigning while the student
-has the Edit form open (after Phase 4).
+admin assigning while the student has the Edit form open (now possible, Phase 4).
+Reopen after a real staff "resolve" was tested end to end in Phase 5 task 2 (section 2h).
 
 Test queries and the registered test student were deleted, and seeded query 4 was reset to Resolved / not reopened
 afterwards. (The "Smoke test" query id 5, Closed and reopened, is left over from an
@@ -358,6 +358,45 @@ Query rows were restored to their exact previous state afterwards.
 | Staff member with no department | Warning message, no rows, details 404 |
 
 Query rows restored and the temporary staff user deleted afterwards.
+
+## 2h. Phase 5 task 2: reply, status change, internal notes (`Sqms.Web`)
+
+### Files
+| File | Purpose |
+|---|---|
+| `Controllers/StaffController.cs` | `Reply` (POST, `[Bind(Prefix = "Reply")]`), `ChangeStatus` (POST, target status from the button); details mapping moved to a helper reused when a reply fails validation. |
+| `ViewModels/Staff/StaffQueryViewModels.cs` | `StaffReplyViewModel` (Message required, max 4000; `IsInternalNote` checkbox); `CanReply`, `CanStart`, `CanResolve`. |
+| `Views/Staff/Details.cshtml` | "Start working" (Assigned) / "Mark as resolved" (InProgress) buttons, "waiting for the student" when Resolved, reply form with internal-note checkbox, closed message. |
+
+### Why it is built this way (viva)
+- **Only the next legal step is shown**, but `QueryService.ChangeStatusAsync` decides:
+  staff may only do Assigned -> InProgress and InProgress -> Resolved. Close and reopen
+  belong to the student (and admin may close).
+- **One `ChangeStatus` action for both buttons**: the button posts the target status.
+  A value that is not a status (`99`, `abc`) fails model binding; the controller checks
+  `ModelState` so it is not silently treated as `Submitted`.
+- **Starting work makes this staff member the handler** (`AssignedStaffId`).
+- **Internal notes are a flag on the same reply** (`IsInternalNote`). Only staff may set
+  it (service check), and `GetDetailsAsync` filters notes out **in SQL** for students.
+- **Other department's staff get 404** on Reply/ChangeStatus too, not just on Details.
+
+### Tests run (full lifecycle on query 2: ali / cs.staff / exam.staff / admin)
+| Check | Result |
+|---|---|
+| Student / admin POST to staff actions | Access Denied |
+| exam.staff Reply / ChangeStatus on a CS query; id 9999 | 404, nothing saved |
+| No antiforgery token | 400 |
+| Forged target while Assigned: Resolved, Closed, Submitted | "Staff can only move Assigned -> InProgress or InProgress -> Resolved ..." |
+| Forged `Assigned` / `99` / `abc` | "already Assigned" / "Status must be ..." (twice) |
+| Buttons per status | Assigned: Start only; InProgress: Resolve only; Resolved: neither, "waiting" text; Closed: no buttons, no reply form |
+| Start working | InProgress, handler = cs.staff; starting again -> "already InProgress" |
+| Empty / 4001-char reply | Field messages |
+| Public reply / internal note | Saved with the right flag; ali sees the reply but **not** the note; staff and admin see the note labelled |
+| Resolve | Resolved; staff cannot do Resolved -> InProgress (that is the student's reopen) |
+| Student reopens, staff resolves again, student closes | 2 + reopened, then 3, then 4; reopen button hidden the second time |
+| Forged reply / status change on Closed | "Replies are not allowed on a Closed query." / "A Closed query cannot change status." |
+
+Query rows and responses restored to their exact previous state afterwards.
 
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell

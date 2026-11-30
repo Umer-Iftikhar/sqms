@@ -33,7 +33,7 @@
 
 ## Phase 5: MVC staff
 [x] Department list with filters
-[ ] Reply, status change, internal notes
+[x] Reply, status change, internal notes
 [ ] Open-count on staff home
 
 ## Phase 6: MVC wrap-up
