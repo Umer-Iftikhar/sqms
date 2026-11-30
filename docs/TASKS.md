@@ -6,8 +6,8 @@
 [x] .gitignore (bin/obj/.vs/secrets)
 
 ## Phase 1: Core
-[ ] Enums and models (incl. WasReopened)
-[ ] ApplicationUser + ApplicationDbContext (relationships, Restrict deletes)
+[x] Enums and models (incl. WasReopened)
+[x] ApplicationUser + ApplicationDbContext (relationships, Restrict deletes)
 [ ] First migration, update database
 [ ] DbSeeder (roles, admin, departments, categories, demo users and queries)
 [ ] CurrentUser, ServiceResult
