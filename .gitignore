@@ -61,3 +61,8 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Generated reports: submitted in the zip, not kept in git
+docs/report/*.docx
+docs/report/*.pdf
+docs/report/authors.json
