@@ -714,6 +714,48 @@ Test tokens deleted and users restored afterwards.
 | Mapping of seeded query 3 | List and details fields as designed; status/priority as names; student, category, department and handler names; 3 replies with staff/student and internal-note flags |
 | Sensitive fields in the JSON | None (no passwordHash, securityStamp, normalizedEmail) |
 
+## 2r. Phase 8 task 2: query endpoints (`Sqms.Api/Controllers/QueriesController.cs`)
+
+### Endpoints (SPEC 4)
+| Endpoint | Verb | Roles | Success | Failures |
+|---|---|---|---|---|
+| `/api/queries?status=&priority=&departmentId=` | GET | Staff, Admin | 200 list | 401, 403 (student) |
+| `/api/queries/{id}` | GET | owner Student, Staff (own dept), Admin | 200 details | 401, 404 (missing or not visible) |
+| `/api/queries` | POST | Student | 201 + `Location` | 400, 401, 403 |
+| `/api/queries/{id}/status` | PUT | Staff (own dept), Admin | 204 | 400 (illegal transition), 401, 403, 404 |
+| `/api/queries/{id}/responses` | POST | owner Student, Staff (own dept) | 201 + `Location` | 400 (Closed, note by student), 401, 403 (admin), 404 |
+| `/api/queries/{id}` | DELETE | Admin | 204 | 401, 403, 404 |
+
+`Program.cs` registers `QueryService` (the same class the MVC app uses).
+
+### Why it is built this way (viva)
+- **One set of rules for both apps**: the controller checks only the *role* per endpoint
+  (`[Authorize(Roles = ...)]`, wrong role -> 403). Visibility, ownership, department, transitions,
+  reopen-once, Closed and internal-note rules are all in `QueryService`, already tested through MVC.
+- **`ErrorResult`**: one place maps service results to status codes: NotFound -> 404,
+  Invalid -> 400 with the reason, Forbidden -> 403.
+- **404, not 403, for other people's queries**: same as MVC, ids cannot be probed.
+- **Server-controlled fields**: status, owner and date of a new query are set by the service;
+  extra fields in the body (`status`, `studentId`) are ignored because the DTO does not have them.
+- **201 Created** returns the new resource and a `Location` header (`CreatedAtAction`).
+- **Staff `departmentId` filter cannot widen access**: `VisibleTo` limits staff to their own department first.
+- Following SPEC's table, students cannot change status or delete through the API (MVC still lets
+  them close/reopen and delete while Submitted).
+
+### Tests run (all five demo accounts)
+| Check | Result |
+|---|---|
+| List: admin / cs.staff / cs.staff asking for dept 2 / filters / student / no token | ids 1-4 / 2,4 / none / match DB / 403 / 401 |
+| Details: own / other student's / other department / admin / 9999 | 200 / 404 / 404 / 200 / 404 |
+| Internal note on query 3 | Student sees 2 replies, 0 notes; staff of the dept sees 3, 1 note |
+| Create: student / staff / admin / category 999 / empty body | 201 + working `Location` / 403 / 403 / 400 / 400 |
+| Create with `status: Closed`, `studentId` in body | Ignored: Submitted, owner = caller |
+| Status: student / other dept / skip Assigned -> Resolved / -> InProgress / staff -> Closed / 99 / -> Resolved / admin -> Closed | 403 / 404 / 400 / 204 (handler set) / 400 / 400 / 204 / 204 |
+| Reply: owner / student note / staff note / other student / other dept / admin / on Closed / empty | 201 / 400 / 201 (hidden from student) / 404 / 404 / 403 / 400 / 400 |
+| Delete: student / staff / admin (query with a reply) / 9999 | 403 / 403 / 204, replies cascade, then 404 / 404 |
+
+Test data removed and seed queries restored exactly afterwards.
+
 ## 3. Design choices (for the viva)
 1. **Someone else's query returns NotFound**, not Forbidden: a student cannot tell
    whether query id 7 exists.

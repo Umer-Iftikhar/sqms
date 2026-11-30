@@ -9,6 +9,7 @@ using Sqms.Api.Auth;
 using Sqms.Core.Common;
 using Sqms.Core.Data;
 using Sqms.Core.Models;
+using Sqms.Core.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -103,6 +104,9 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<RefreshTokenService>();
+
+// Business rules from Core: the same QueryService as the Web app.
+builder.Services.AddScoped<QueryService>();
 
 // Enums travel as names ("InProgress", "High") instead of numbers, so JSON is readable
 // in Postman; numbers are still accepted on input.

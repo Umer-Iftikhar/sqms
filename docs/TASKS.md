@@ -49,7 +49,7 @@
 
 ## Phase 8: API endpoints
 [x] DTOs
-[ ] GET list, GET by id, POST query, PUT status, POST response, DELETE
+[x] GET list, GET by id, POST query, PUT status, POST response, DELETE
 [ ] Role + ownership + department checks, correct status codes
 
 ## Phase 9: Postman + report
