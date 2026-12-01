@@ -60,7 +60,7 @@ queries + replies (so Postman has data).
 ## 6. Packages (confirm versions match .NET 11)
 Core: EF Core SqlServer, Identity.EntityFrameworkCore
 Web: EF Core Design/Tools (startup project for migrations)
-Api: JwtBearer; Swagger/OpenAPI package (bonus, confirm which for .NET 11)
+Api: JwtBearer; Swagger/OpenAPI package (bonus, confirm which for .NET 10)
 
 ## 7. Reuse map
 Reused as-is: models, DbContext, migrations, seeder, all services.

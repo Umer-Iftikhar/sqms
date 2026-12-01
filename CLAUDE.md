@@ -4,7 +4,7 @@
 Student Query Management System for Visual Programming (CSC 313).
 - Assignment 3: ASP.NET Core MVC (Identity, cookie auth)
 - Assignment 4: Web API (Identity + JWT with refresh token rotation), tested in Postman
-Due: 21 Dec 2026. Stack: .NET 11, EF Core 11, SQL Server (SqmsDB), Bootstrap 5.
+ Stack: .NET 10, EF Core 10, SQL Server (SqmsDB), Bootstrap 5.
 Docs: SPEC.md (what), ARCHITECTURE.md (how), TASKS.md (order of work).
 
 ## Solution layout
