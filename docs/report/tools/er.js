@@ -26,6 +26,10 @@ const tables = {
   QueryResponses: { x: 1060, y: 446, cols: [
     ['Id', 'int', 'PK'], ['QueryId', 'int', 'FK'], ['ResponderId', 'nvarchar(450)', 'FK'],
     ['Message', 'nvarchar(4000)', ''], ['IsInternalNote', 'bit', ''], ['CreatedOn', 'datetime2', '']] },
+  // Bonus: in-app notifications (migration AddNotifications).
+  Notifications: { x: 1060, y: 680, cols: [
+    ['Id', 'int', 'PK'], ['UserId', 'nvarchar(450)', 'FK'], ['QueryId', 'int', 'FK'],
+    ['Message', 'nvarchar(300)', ''], ['IsRead', 'bit', ''], ['CreatedOn', 'datetime2', '']] },
 };
 
 function width(t) { return t.w || W; }
@@ -55,6 +59,12 @@ const rels = [
     one: [906, 104], many: [1201, 440], label: 'writes (ResponderId)', rule: 'Restrict', lx: 910, ly: 300 },
   { pts: [[800, 86], [960, 86]],
     one: [806, 78], many: [944, 78], label: 'has role', rule: 'Cascade', lx: 822, ly: 66, oneLine: true },
+  // Notifications (bonus): the user line goes round the right-hand side; it crosses the
+  // "writes" line once, at a right angle, away from any marker.
+  { pts: [[800, 270], [1440, 270], [1440, 750], [1330, 750]],
+    one: [806, 264], many: [1338, 744], label: 'is notified', rule: 'Cascade', lx: 1432, ly: 660, anchor: 'end' },
+  { pts: [[800, 560], [960, 560], [960, 774], [1060, 774]],
+    one: [806, 554], many: [1046, 768], label: 'notifications about', rule: 'Cascade', lx: 968, ly: 660 },
   { pts: [[1190, 110], [1250, 110]],
     one: [1236, 102], many: [1196, 102] },
 ];

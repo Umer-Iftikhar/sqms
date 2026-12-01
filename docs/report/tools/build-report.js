@@ -223,12 +223,18 @@ const features = [
     'Business rules are in one service layer, so controllers stay small and the same rules will be reused by the Web API in Assignment 4.',
     'The application runs after "dotnet ef database update" without code changes; the seeder fills the demo data.',
   ]),
+  H2('2.7 Bonus features (brief 11)'),
+  table(['Bonus', 'How it is implemented', 'Status'], [
+    ['Charts on the administrator dashboard', 'Admin/Index draws a doughnut chart (queries per status) and a bar chart (open and total queries per department) with Chart.js. The numbers come from the same view model as the cards and the table, serialized into the page with Json.Serialize, so no extra request is needed. Chart.js is a local file in wwwroot/lib, so the page also works offline.', 'Done'],
+    ['In-app notification when a query status changes', 'A Notifications table (migration AddNotifications). QueryService adds a notification for the student in the same SaveChanges as the status change, whenever staff or the admin change the status or the admin assigns the query (also through the Web API, which uses the same service). A view component in the navbar shows the unread count on every page load; the Notifications page lists them and a POST button (with antiforgery token) marks them as read. No WebSockets are needed.', 'Done'],
+  ], [2500, 5526, 1000]),
+  spacer(),
 ];
 
 const T = (rows) => table(['Column', 'Type', 'Null', 'Key / notes'], rows, [2300, 1700, 800, 4226]);
 const database = [
   H1('3. Database design'),
-  P(['The database ', B('SqmsDB'), ' (SQL Server) is created by the EF Core migration ', C('InitialCreate'), ' in Sqms.Core/Data/Migrations. Every table has a primary key and every reference has a foreign key. Strings have explicit lengths so no column is nvarchar(max) unless Identity requires it.']),
+  P(['The database ', B('SqmsDB'), ' (SQL Server) is created by the EF Core migrations in Sqms.Core/Data/Migrations: ', C('InitialCreate'), ' (the tables below), ', C('AddRefreshTokens'), ' (used by the Web API in Assignment 4) and ', C('AddNotifications'), ' (bonus). Every table has a primary key and every reference has a foreign key. Strings have explicit lengths so no column is nvarchar(max) unless Identity requires it.']),
   P('The brief\'s "Users" table is implemented with ASP.NET Core Identity: AspNetUsers holds the user (with our extra columns FullName, RegistrationNo, DepartmentId, IsActive) and the role is stored in AspNetRoles / AspNetUserRoles. This gives salted password hashing, lockout and security stamps without writing our own security code.'),
   H2('3.1 ER diagram'),
   P('The ER diagram is on the next page (landscape, for readability).'),
@@ -289,8 +295,18 @@ const tableDescriptions = [
     ['CreatedOn', 'datetime2', 'No', 'UTC'],
   ]),
   spacer(),
+  H3('Notifications (bonus)'),
+  T([
+    ['Id', 'int', 'No', 'PK, identity'],
+    ['UserId', 'nvarchar(450)', 'No', 'FK → AspNetUsers.Id (the student told about the change); on delete Cascade'],
+    ['QueryId', 'int', 'No', 'FK → Queries.Id (the query it is about); on delete Cascade'],
+    ['Message', 'nvarchar(300)', 'No', 'e.g. Your query "Fee refund" is now InProgress.'],
+    ['IsRead', 'bit', 'No', 'Index on (UserId, IsRead) for the navbar unread count'],
+    ['CreatedOn', 'datetime2', 'No', 'UTC'],
+  ]),
+  spacer(),
   H2('3.3 Delete rules'),
-  P('Queries reference AspNetUsers twice (StudentId and AssignedStaffId) and QueryResponses references it again. SQL Server refuses a table that can be reached by more than one cascade path, so every foreign key from Queries and QueryResponses to users, departments and categories uses Restrict (NO ACTION). The application therefore blocks deleting a department or category that is still in use with a clear message, and the database refuses it as a second line of defence. Replies are the only cascade: deleting a query deletes its replies.'),
+  P('Queries reference AspNetUsers twice (StudentId and AssignedStaffId) and QueryResponses references it again. SQL Server refuses a table that can be reached by more than one cascade path, so every foreign key from Queries and QueryResponses to users, departments and categories uses Restrict (NO ACTION). The application therefore blocks deleting a department or category that is still in use with a clear message, and the database refuses it as a second line of defence. Replies cascade with their query, and notifications cascade with their query or their user: each table has only one cascade path to Notifications (Queries → AspNetUsers is Restrict), so SQL Server accepts it.'),
   H2('3.4 Seed data'),
   table(['Account', 'Role', 'Department'], [
     ['admin@sqms.local', 'Admin', '-'],
@@ -320,6 +336,7 @@ const screenshots = [
   ...shot('s05-details-conversation', 'Query details with the conversation and follow-up form (the staff internal note on this query is not shown to the student)', 'sara: /Queries/Details/3.'),
   ...shot('s06-resolved-close-reopen', 'Resolved query: close or reopen once', 'sara: /Queries/Details/4.'),
   ...shot('s07-ownership-404', 'Ownership check: another student\'s query returns 404', 'sara: /Queries/Details/1 (ali\'s query). Keep the address bar visible.'),
+  ...shot('s08-notifications', 'Notifications page with the unread badge in the menu (bonus)', 'ali: /Notifications after cs.staff clicked Start working on query 2.'),
   H2('4.3 Staff (cs.staff@sqms.local, exam.staff@sqms.local)'),
   ...shot('t01-home-open-count', 'Staff home page with the open-query count', 'cs.staff: / after login.'),
   ...shot('t02-department-queries', 'Department queries with status and priority filters', 'cs.staff: /Staff.'),
@@ -328,7 +345,7 @@ const screenshots = [
   ...shot('t05-internal-note', 'Internal note visible to staff (labelled)', 'exam.staff: /Staff/Details/3.'),
   ...shot('t06-other-department-404', 'Department check: another department\'s query returns 404', 'cs.staff: /Staff/Details/3. Keep the address bar visible.'),
   H2('4.4 Administrator (admin@sqms.local)'),
-  ...shot('a01-dashboard', 'Dashboard: queries per status and per department', 'admin: /Admin.'),
+  ...shot('a01-dashboard', 'Dashboard: queries per status and per department, with charts (bonus)', 'admin: /Admin.'),
   ...shot('a02-users', 'User management', 'admin: /Admin/Users.'),
   ...shot('a03-add-user', 'Add user (role and department)', 'admin: /Admin/CreateUser; optionally pick Staff with no department and submit to show the message.'),
   ...shot('a04-edit-user', 'Edit user (assign staff to a department, activate/deactivate)', 'admin: /Admin/EditUser/<cs.staff id> (click Edit on Ahmed Khan).'),
@@ -353,6 +370,7 @@ const problems = [
     ['10', 'Dropdowns (categories, departments) were empty after a failed POST.', 'Select lists are not posted back, so the controller refills them every time the form is shown again.'],
     ['11', 'The dashboard first assumed "no department" means "Submitted", but an admin can close a query before assigning it.', 'Kept the correct count and removed the misleading link from the "Unassigned" row. Found by comparing the page with the database in tests.'],
     ['12', 'Demo passwords and keys must not be committed as real secrets.', 'Connection string uses Windows authentication; the seed password can be overridden through configuration (user-secrets); the API signing key is stored in user-secrets. The git history was scanned and contains no secrets.'],
+    ['13', 'Notifications are usually pushed live with WebSockets (SignalR), which is outside the scope of this project.', 'Store each notification in the database and count the unread ones on every page load (a navbar view component). The badge is up to date after any click or refresh, with plain HTTP only.'],
   ], [450, 4100, 4476]),
 ];
 
@@ -369,6 +387,7 @@ const testing = [
     ['Validation', 'Empty, too long, wrong format, mismatched passwords, duplicate e-mail/names', 'Messages shown under the fields'],
     ['Internal notes', 'Student page vs staff/admin page for the same query', 'Never shown to the student'],
     ['Counts', 'Dashboard and staff home counts compared with the database after changes', 'Always equal'],
+    ['Notifications', 'Status changed by the admin through the API; badge, list, mark all as read (with and without antiforgery token); query deleted', 'Badge shows 1, then clears; 400 without token; notification removed with its query'],
   ], [1700, 4500, 2826]),
 ];
 
@@ -383,8 +402,8 @@ const howToRun = [
   ]),
   H2('Solution structure'),
   table(['Project', 'Contents'], [
-    ['Sqms.Core', 'Models, enums, ApplicationDbContext, migrations, DbSeeder, services (QueryService, CatalogService, AdminService), CurrentUser, ServiceResult'],
-    ['Sqms.Web', 'MVC app: AccountController, QueriesController (student), StaffController, AdminController, HomeController; ViewModels; Views with a shared role-based _Layout'],
+    ['Sqms.Core', 'Models, enums, ApplicationDbContext, migrations, DbSeeder, services (QueryService, CatalogService, AdminService, NotificationService), CurrentUser, ServiceResult'],
+    ['Sqms.Web', 'MVC app: AccountController, QueriesController (student), StaffController, AdminController, HomeController, NotificationsController; ViewModels; Views with a shared role-based _Layout; NotificationBadge view component'],
     ['Sqms.Api', 'Web API for Assignment 4 (reuses Sqms.Core)'],
   ], [1800, 7226]),
 ];

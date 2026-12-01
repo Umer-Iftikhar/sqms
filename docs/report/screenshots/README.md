@@ -57,7 +57,7 @@ red "SCREENSHOT PENDING" box for any that are missing, so you can add them in an
 ## Admin: admin@sqms.local
 | File | Page | What to show |
 |---|---|---|
-| `a01-dashboard.png` | `/Admin` | Status cards and per-department table |
+| `a01-dashboard.png` | `/Admin` | Status cards, the two charts and the per-department table (scroll so the charts show) |
 | `a02-users.png` | `/Admin/Users` | Users table |
 | `a03-add-user.png` | `/Admin/CreateUser` | Choose Role = Staff, leave Department empty, click **Create** so "Staff members must belong to a department." shows. Do not create a user. |
 | `a04-edit-user.png` | `/Admin/Users` -> **Edit** on Ahmed Khan | Edit form with role and department. Click **Cancel**. |
@@ -70,5 +70,6 @@ red "SCREENSHOT PENDING" box for any that are missing, so you can add them in an
 | File | Steps |
 |---|---|
 | `04-login-deactivated.png` | As admin: `/Admin/Users` -> **Deactivate** sara. Log out, try to log in as sara: "Your account has been deactivated." Then log in as admin again and **Activate** sara. |
+| `s08-notifications.png` | Do this **after** every other shot (it changes query 2). Log in as **cs.staff**, open `/Staff/Details/2`, click **Start working**. Log out, log in as **ali**: the menu shows **Notifications** with a red **1**. Open `/Notifications` and take the shot (badge and the "New" notification visible). |
 
 When the files are in place, ask Claude to rebuild the report.
