@@ -1,12 +1,14 @@
 # Report tools
 
-Scripts that produced the Assignment 3 report. They are not part of the application
+Scripts that produce the Assignment 3 and 4 reports and the submission zip. They are not part of the application
 and add no packages to the solution.
 
 | File | What it does |
 |---|---|
 | `er.js` | Writes the ER diagram as HTML/SVG (columns, keys and delete rules taken from SqmsDB). |
 | `build-report.js` | Builds `../Assignment-No-3-Report.docx`; inserts `../screenshots/<name>.png` when present, otherwise a "SCREENSHOT PENDING" box. |
+| `build-api-report.js` | Builds `../Assignment-No-4-Report.docx` (Web API report) the same way, from the Postman collection and the Newman run. |
+| `make-zip.ps1` | Builds the submission zip named with the registration numbers. |
 | `word-finish.ps1` | Opens the .docx in Word, fills in the table of contents, saves, exports a PDF. |
 
 ## Rebuild (PowerShell, from the repository root)
@@ -28,3 +30,20 @@ Word may report "object disconnected" after the PDF export; the document is save
 Names and enrollment numbers are read from `docs/report/authors.json`, which is
 git-ignored so they are not published. Format:
 `[{ "name": "...", "enrollmentNo": "..." }]`. Without the file, the cover shows placeholders.
+
+## Assignment 4 report
+```powershell
+$env:NODE_PATH = "$env:TEMP\sqms-report\node_modules"
+node docs\report\tools\build-api-report.js . docs\report\Assignment-No-4-Report.docx
+.\docs\report\tools\word-finish.ps1 -Docx "$PWD\docs\report\Assignment-No-4-Report.docx" -Pdf "$PWD\docs\report\Assignment-No-4-Report.pdf"
+```
+`build-api-report.js` reads the request list from `docs/postman/SQMS-API.postman_collection.json`,
+the actual results from `docs/postman/results/newman-run.json` (re-run Newman first if the API
+changed), and screenshots from `../screenshots-api/` (see the README there).
+
+## Submission zip
+```powershell
+.\docs\report\tools\make-zip.ps1            # writes <regno>_<regno>.zip to the Desktop
+```
+Copies the repository without bin/, obj/, .vs/, .git/ and local files, plus the generated
+reports, then zips it. Nothing in the repository is deleted. Run it after rebuilding both reports.
