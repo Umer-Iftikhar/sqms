@@ -34,6 +34,26 @@
     }
 </div>
 
+@* Charts (bonus): the same numbers as the cards and the table below, drawn with Chart.js. *@
+<div class="row g-3 mb-4">
+    <div class="col-md-5">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h2 class="h6">Status breakdown</h2>
+                <canvas id="statusChart" height="220" aria-label="Queries per status chart" role="img"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h2 class="h6">Open and total queries per department</h2>
+                <canvas id="departmentChart" height="220" aria-label="Queries per department chart" role="img"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
 <h2 class="h5">Queries per department</h2>
 <div class="table-responsive">
     <table class="table table-hover align-middle">
@@ -65,3 +85,41 @@
         </tbody>
     </table>
 </div>
+
+@section Scripts {
+    @* Chart.js is a local file in wwwroot/lib (no CDN), so the dashboard also works offline. *@
+    <script src="~/lib/chart.js/chart.umd.min.js"></script>
+    <script>
+        // Data comes from the view model, serialized to JSON by Razor (Json.Serialize encodes
+        // the values safely for a script block). No extra request to the server.
+        const statusLabels = @Json.Serialize(Model.StatusCounts.Keys.Select(s => s.ToString()));
+        const statusValues = @Json.Serialize(Model.StatusCounts.Values);
+        const departmentLabels = @Json.Serialize(Model.DepartmentCounts.Select(d => d.DepartmentName));
+        const departmentOpen = @Json.Serialize(Model.DepartmentCounts.Select(d => d.Open));
+        const departmentTotal = @Json.Serialize(Model.DepartmentCounts.Select(d => d.Total));
+
+        // Same colours as the status badges (_StatusBadge), in lifecycle order (Submitted ... Closed).
+        const statusColours = ['#6c757d', '#0dcaf0', '#ffc107', '#198754', '#212529'];
+
+        new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: { labels: statusLabels, datasets: [{ data: statusValues, backgroundColor: statusColours }] },
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+
+        new Chart(document.getElementById('departmentChart'), {
+            type: 'bar',
+            data: {
+                labels: departmentLabels,
+                datasets: [
+                    { label: 'Open', data: departmentOpen, backgroundColor: '#0d6efd' },
+                    { label: 'Total', data: departmentTotal, backgroundColor: '#adb5bd' }
+                ]
+            },
+            options: {
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },   // whole numbers only
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    </script>
+}
