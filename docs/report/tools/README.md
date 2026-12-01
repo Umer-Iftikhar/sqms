@@ -8,7 +8,7 @@ and add no packages to the solution.
 | `er.js` | Writes the ER diagram as HTML/SVG (columns, keys and delete rules taken from SqmsDB). |
 | `build-report.js` | Builds `../Assignment-No-3-Report.docx`; inserts `../screenshots/<name>.png` when present, otherwise a "SCREENSHOT PENDING" box. |
 | `build-api-report.js` | Builds `../Assignment-No-4-Report.docx` (Web API report) the same way, from the Postman collection and the Newman run. |
-| `make-zip.ps1` | Builds the submission zip named with the registration numbers. |
+| `make-zip.ps1` | Builds one submission zip per assignment (`-Assignment 3` or `4`), named with the registration numbers. |
 | `word-finish.ps1` | Opens the .docx in Word, fills in the table of contents, saves, exports a PDF. |
 
 ## Rebuild (PowerShell, from the repository root)
@@ -41,9 +41,11 @@ node docs\report\tools\build-api-report.js . docs\report\Assignment-No-4-Report.
 the actual results from `docs/postman/results/newman-run.json` (re-run Newman first if the API
 changed), and screenshots from `../screenshots-api/` (see the README there).
 
-## Submission zip
+## Submission zips
 ```powershell
-.\docs\report\tools\make-zip.ps1            # writes <regno>_<regno>.zip to the Desktop
+.\docs\report\tools\make-zip.ps1 -Assignment 3   # <regno>_<regno>_Assignment3.zip on the Desktop
+.\docs\report\tools\make-zip.ps1 -Assignment 4   # <regno>_<regno>_Assignment4.zip
 ```
-Copies the repository without bin/, obj/, .vs/, .git/ and local files, plus the generated
-reports, then zips it. Nothing in the repository is deleted. Run it after rebuilding both reports.
+Each zip has that assignment's report (.docx + .pdf) at the top, its extra documents
+(ER diagram, or the Postman exports) and the solution in `Code\` without bin/, obj/, .vs/, .git/.
+Nothing in the repository is deleted. Full steps: `Instructions.md` in the repository root.
