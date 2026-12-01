@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Sqms.Api.Auth;
 using Sqms.Core.Common;
 using Sqms.Core.Data;
@@ -119,7 +120,29 @@ builder.Services.AddControllers()
         o.AllowInputFormatterExceptionMessages = false;
     });
 // OpenAPI document at /openapi/v1.json in Development (from the project template).
-builder.Services.AddOpenApi();
+// The transformer adds a "Bearer" security scheme to the document, so Swagger UI shows an
+// "Authorize" button where a JWT can be pasted once and sent with every request.
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Paste the accessToken from POST /api/auth/login (without the word Bearer)."
+        };
+        // Apply the scheme to every endpoint; endpoints without [Authorize] simply ignore the header.
+        document.Security =
+        [
+            new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] }
+        ];
+        return Task.CompletedTask;
+    });
+});
 
 var app = builder.Build();
 
@@ -135,6 +158,13 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    // Swagger UI (bonus) at /swagger: a test page built from the OpenAPI document above.
+    // Only the UI package is used; the document itself comes from .NET's built-in OpenAPI support.
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "SQMS API v1");
+    });
 }
 
 // No UseHttpsRedirection in the API: a redirect would come after the client already sent its
