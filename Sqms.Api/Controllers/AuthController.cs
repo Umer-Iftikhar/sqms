@@ -38,22 +38,22 @@ public class AuthController : ControllerBase
         var user = await _userManager.FindByEmailAsync(request.Email);
         if (user == null || !await _userManager.CheckPasswordAsync(user, request.Password))
         {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Invalid email or password.");
+            return Unauthorized(Error(StatusCodes.Status401Unauthorized, "Invalid email or password."));
         }
 
         // Deactivated users are blocked even with the correct password.
         if (!user.IsActive)
         {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized,
-                title: "Your account has been deactivated. Please contact the admin.");
+            return Unauthorized(Error(StatusCodes.Status401Unauthorized,
+                "Your account has been deactivated. Please contact the admin."));
         }
 
         // Every SQMS user has exactly one role; it goes into the token.
         string? role = (await _userManager.GetRolesAsync(user)).FirstOrDefault();
         if (role == null)
         {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized,
-                title: "Your account has no role. Please contact the admin.");
+            return Unauthorized(Error(StatusCodes.Status401Unauthorized,
+                "Your account has no role. Please contact the admin."));
         }
 
         var refresh = await _refreshTokenService.CreateAsync(user.Id);
@@ -70,7 +70,7 @@ public class AuthController : ControllerBase
         var result = await _refreshTokenService.RotateAsync(request.RefreshToken);
         if (!result.Succeeded)
         {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: result.Message);
+            return Unauthorized(Error(StatusCodes.Status401Unauthorized, result.Message));
         }
 
         var rotated = result.Data!;
@@ -80,8 +80,8 @@ public class AuthController : ControllerBase
         string? role = (await _userManager.GetRolesAsync(rotated.User)).FirstOrDefault();
         if (role == null)
         {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized,
-                title: "Your account has no role. Please contact the admin.");
+            return Unauthorized(Error(StatusCodes.Status401Unauthorized,
+                "Your account has no role. Please contact the admin."));
         }
 
         return Ok(BuildResponse(rotated.User, role, rotated.Token, rotated.ExpiresOn));
@@ -114,6 +114,13 @@ public class AuthController : ControllerBase
             Role = current.Role,
             DepartmentId = current.DepartmentId
         });
+    }
+
+    // The error body: a ProblemDetails (status, title, traceId) made by the framework's factory,
+    // so a client can read why it got 401. Passed to Unauthorized(...) above.
+    private ProblemDetails Error(int statusCode, string? title)
+    {
+        return ProblemDetailsFactory.CreateProblemDetails(HttpContext, statusCode: statusCode, title: title);
     }
 
     // Login and refresh answer with the same shape: a new access token plus the refresh token.

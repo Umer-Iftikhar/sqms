@@ -146,14 +146,24 @@ public class QueriesController : ControllerBase
         return NoContent();
     }
 
-    // One place that turns a failed ServiceResult into the right status code (ProblemDetails body).
+    // One place that turns a failed ServiceResult into the matching helper method:
+    // NotFound (404), Forbid (403) or BadRequest (400).
     private ActionResult ErrorResult(ServiceResult result)
     {
         return result.Status switch
         {
-            ResultStatus.NotFound => Problem(statusCode: StatusCodes.Status404NotFound, title: "Query not found."),
-            ResultStatus.Forbidden => Problem(statusCode: StatusCodes.Status403Forbidden, title: result.Message),
-            _ => Problem(statusCode: StatusCodes.Status400BadRequest, title: result.Message),   // Invalid
+            ResultStatus.NotFound => NotFound(Error(StatusCodes.Status404NotFound, "Query not found.")),
+            // Forbid() lets the JWT handler answer 403 (its OnForbidden event writes the JSON body,
+            // see Program.cs). In practice [Authorize(Roles)] already stops these callers earlier.
+            ResultStatus.Forbidden => Forbid(),
+            _ => BadRequest(Error(StatusCodes.Status400BadRequest, result.Message)),   // Invalid
         };
+    }
+
+    // The error body: a ProblemDetails (status, title, traceId) made by the framework's factory,
+    // so every error is JSON the client can read. Passed to NotFound/BadRequest above.
+    private ProblemDetails Error(int statusCode, string? title)
+    {
+        return ProblemDetailsFactory.CreateProblemDetails(HttpContext, statusCode: statusCode, title: title);
     }
 }
