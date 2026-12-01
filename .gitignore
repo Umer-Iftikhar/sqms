@@ -66,3 +66,6 @@ nunit-*.xml
 docs/report/*.docx
 docs/report/*.pdf
 docs/report/authors.json
+
+# Newman run export: contains the access/refresh tokens issued during the run
+docs/postman/results/newman-run.json

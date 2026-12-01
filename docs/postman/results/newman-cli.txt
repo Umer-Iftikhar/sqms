@@ -1,0 +1,319 @@
+(node:89960) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+newman
+
+SQMS API
+
+□ 1. Auth
+└ Login - admin (200)
+  POST http://localhost:5253/api/auth/login [200 OK, 946B, 109ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  Body has an access token, a refresh token and the user
+  √  No password data in the response
+  √  Role is Admin
+
+└ Login - staff, Computer Science (200)
+  POST http://localhost:5253/api/auth/login [200 OK, 970B, 72ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  Body has an access token, a refresh token and the user
+  √  No password data in the response
+  √  Role is Staff with a department
+
+└ Login - student ali (200)
+  POST http://localhost:5253/api/auth/login [200 OK, 935B, 70ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  Body has an access token, a refresh token and the user
+  √  No password data in the response
+  √  Role is Student
+
+└ Login - student sara (200)
+  POST http://localhost:5253/api/auth/login [200 OK, 943B, 80ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  Body has an access token, a refresh token and the user
+  √  No password data in the response
+  √  Role is Student
+
+└ Login - wrong password (401)
+  POST http://localhost:5253/api/auth/login [401 Unauthorized, 345B, 85ms]
+  √  Status code is 401
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 401
+  √  Error title explains the reason
+
+└ Login - missing fields (400)
+  POST http://localhost:5253/api/auth/login [400 Bad Request, 467B, 5ms]
+  √  Status code is 400
+  √  Response time is below 2000 ms
+  √  Validation errors name the bad fields
+
+└ Me - student (200)
+  GET http://localhost:5253/api/auth/me [200 OK, 277B, 4ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  Token belongs to ali, role Student
+
+└ Me - no token (401)
+  GET http://localhost:5253/api/auth/me [401 Unauthorized, 361B, 2ms]
+  √  Status code is 401
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 401
+  √  Error title explains the reason
+  √  WWW-Authenticate is Bearer (no redirect)
+
+└ Refresh - student (200)
+  POST http://localhost:5253/api/auth/refresh [200 OK, 936B, 83ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  A NEW refresh token is issued (rotation)
+  √  A new access token is issued
+
+└ Refresh - reuse of a used token (401)
+  POST http://localhost:5253/api/auth/refresh [401 Unauthorized, 421B, 20ms]
+  √  Status code is 401
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 401
+  √  Error title explains the reason
+
+└ Refresh - invalid token (401)
+  POST http://localhost:5253/api/auth/refresh [401 Unauthorized, 341B, 6ms]
+  √  Status code is 401
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 401
+  √  Error title explains the reason
+
+□ 2. Queries
+└ List - admin (200)
+  GET http://localhost:5253/api/queries [200 OK, 1.25kB, 40ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  Body is a list of queries
+  √  Status is sent as a name
+
+└ List - staff, own department only (200)
+  GET http://localhost:5253/api/queries [200 OK, 698B, 31ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  Every query is in the staff member's department
+
+└ Get by id - staff, own department (200)
+  GET http://localhost:5253/api/queries/2 [200 OK, 593B, 58ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  Query is from the staff member's department
+  √  Details include the conversation
+
+└ List - student (403)
+  GET http://localhost:5253/api/queries [403 Forbidden, 266B, 3ms]
+  √  Status code is 403
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 403
+  √  Error title explains the reason
+
+└ List - no token (401)
+  GET http://localhost:5253/api/queries [401 Unauthorized, 361B, 2ms]
+  √  Status code is 401
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 401
+  √  Error title explains the reason
+
+└ Status counts - admin (200)
+  GET http://localhost:5253/api/queries/status-counts [200 OK, 310B, 43ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  All five statuses are listed
+  √  Every count is a whole number, at least 0
+
+└ Status counts - no token (401)
+  GET http://localhost:5253/api/queries/status-counts [401 Unauthorized, 375B, 2ms]
+  √  Status code is 401
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 401
+  √  Error title explains the reason
+
+└ Create - student (201)
+  POST http://localhost:5253/api/queries [201 Created, 635B, 22ms]
+  √  Status code is 201
+  √  Response time is below 2000 ms
+  √  New query is Submitted and owned by the caller
+  √  Location header points to the new query
+
+└ Create - invalid body (400)
+  POST http://localhost:5253/api/queries [400 Bad Request, 483B, 2ms]
+  √  Status code is 400
+  √  Response time is below 2000 ms
+  √  Validation errors name the bad fields
+
+└ Create - staff (403)
+  POST http://localhost:5253/api/queries [403 Forbidden, 266B, 2ms]
+  √  Status code is 403
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 403
+  √  Error title explains the reason
+
+└ Get by id - owner (200)
+  GET http://localhost:5253/api/queries/2027 [200 OK, 580B, 15ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  It is the query just created
+  √  Category name is included
+  √  No password data in the response
+
+└ Get by id - another student's query (404)
+  GET http://localhost:5253/api/queries/2027 [404 Not Found, 332B, 14ms]
+  √  Status code is 404
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 404
+  √  Error title explains the reason
+
+└ Get by id - missing id (404)
+  GET http://localhost:5253/api/queries/999999 [404 Not Found, 332B, 47ms]
+  √  Status code is 404
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 404
+  √  Error title explains the reason
+
+└ Add response - owner (201)
+  POST http://localhost:5253/api/queries/2027/responses [201 Created, 431B, 43ms]
+  √  Status code is 201
+  √  Response time is below 2000 ms
+  √  Reply is stored as the student's, not as a note
+
+└ Add response - internal note by student (400)
+  POST http://localhost:5253/api/queries/2027/responses [400 Bad Request, 352B, 7ms]
+  √  Status code is 400
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 400
+  √  Error title explains the reason
+
+└ Add response - admin (403)
+  POST http://localhost:5253/api/queries/2027/responses [403 Forbidden, 281B, 2ms]
+  √  Status code is 403
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 403
+  √  Error title explains the reason
+
+└ Add response - another student's query (404)
+  POST http://localhost:5253/api/queries/2027/responses [404 Not Found, 332B, 5ms]
+  √  Status code is 404
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 404
+  √  Error title explains the reason
+
+└ Update status - student (403)
+  PUT http://localhost:5253/api/queries/2027/status [403 Forbidden, 278B, 3ms]
+  √  Status code is 403
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 403
+  √  Error title explains the reason
+
+└ Update status - unknown value (400)
+  PUT http://localhost:5253/api/queries/2027/status [400 Bad Request, 453B, 5ms]
+  √  Status code is 400
+  √  Response time is below 2000 ms
+  √  Body is a validation problem
+
+└ Update status - illegal transition (400)
+  PUT http://localhost:5253/api/queries/2027/status [400 Bad Request, 368B, 5ms]
+  √  Status code is 400
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 400
+  √  Error title explains the reason
+
+└ Update status - staff, not their department (404)
+  PUT http://localhost:5253/api/queries/2027/status [404 Not Found, 332B, 11ms]
+  √  Status code is 404
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 404
+  √  Error title explains the reason
+
+└ Update status - admin closes (204)
+  PUT http://localhost:5253/api/queries/2027/status [204 No Content, 81B, 9ms]
+  √  Status code is 204
+  √  Response time is below 2000 ms
+  √  No response body
+
+└ Get by id - after closing (200)
+  GET http://localhost:5253/api/queries/2027 [200 OK, 804B, 22ms]
+  √  Status code is 200
+  √  Response time is below 2000 ms
+  √  Status is now Closed
+  √  The student's reply is in the conversation
+
+└ Add response - on a Closed query (400)
+  POST http://localhost:5253/api/queries/2027/responses [400 Bad Request, 360B, 7ms]
+  √  Status code is 400
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 400
+  √  Error title explains the reason
+
+└ Delete - student (403)
+  DELETE http://localhost:5253/api/queries/2027 [403 Forbidden, 271B, 2ms]
+  √  Status code is 403
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 403
+  √  Error title explains the reason
+
+└ Delete - admin (204)
+  DELETE http://localhost:5253/api/queries/2027 [204 No Content, 81B, 11ms]
+  √  Status code is 204
+  √  Response time is below 2000 ms
+  √  No response body
+
+└ Get by id - after delete (404)
+  GET http://localhost:5253/api/queries/2027 [404 Not Found, 332B, 17ms]
+  √  Status code is 404
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 404
+  √  Error title explains the reason
+
+└ Delete - already deleted (404)
+  DELETE http://localhost:5253/api/queries/2027 [404 Not Found, 332B, 5ms]
+  √  Status code is 404
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 404
+  √  Error title explains the reason
+
+□ 3. Logout
+└ Logout - admin (204)
+  POST http://localhost:5253/api/auth/logout [204 No Content, 81B, 20ms]
+  √  Status code is 204
+  √  Response time is below 2000 ms
+  √  No response body
+
+└ Refresh - after logout (401)
+  POST http://localhost:5253/api/auth/refresh [401 Unauthorized, 376B, 6ms]
+  √  Status code is 401
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 401
+  √  Error title explains the reason
+
+└ Logout - no token (401)
+  POST http://localhost:5253/api/auth/logout [401 Unauthorized, 365B, 2ms]
+  √  Status code is 401
+  √  Response time is below 2000 ms
+  √  Body is a JSON ProblemDetails with status 401
+  √  Error title explains the reason
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                42 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                42 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │               165 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 4.5s                                       │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 12.83kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 23ms [min: 2ms, max: 109ms, s.d.: 28ms] │
+└────────────────────────────────────────────────────────────────┘
