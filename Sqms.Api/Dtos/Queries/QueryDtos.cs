@@ -104,3 +104,10 @@ public class ResponseDto
     public string ResponderName { get; set; } = string.Empty;
     public bool IsFromStudent { get; set; }          // written by the query's student
 }
+
+// GET /api/queries/status-counts: one row per status (bonus endpoint).
+public class StatusCountDto
+{
+    public QueryStatus Status { get; set; }
+    public int Count { get; set; }
+}

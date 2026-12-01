@@ -42,6 +42,18 @@ public class QueriesController : ControllerBase
         return Ok(queries.Select(q => q.ToListItemDto()).ToList());
     }
 
+    // GET /api/queries/status-counts   (bonus)
+    // Any logged-in user -> 200 | 401
+    // Counts only the queries the caller can see (same visibility rule as everywhere):
+    // a student gets their own, staff their department, admin everything.
+    // Every status is listed, with 0 when there are none.
+    [HttpGet("status-counts")]
+    public async Task<ActionResult<List<StatusCountDto>>> GetStatusCounts()
+    {
+        var counts = await _queryService.GetStatusCountsAsync(User.ToCurrentUser());
+        return Ok(counts.Select(c => new StatusCountDto { Status = c.Key, Count = c.Value }).ToList());
+    }
+
     // GET /api/queries/5
     // Owner student, staff of the department, admin -> 200 | 401 | 404 (missing or not yours)
     // Internal notes are removed by QueryService when the caller is a student.
