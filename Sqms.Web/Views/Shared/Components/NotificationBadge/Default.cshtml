@@ -1,0 +1,12 @@
+@model int
+@* Rendered by NotificationBadgeViewComponent. Model = number of unread notifications. *@
+<li class="nav-item">
+    <a class="nav-link" asp-controller="Notifications" asp-action="Index">
+        Notifications
+        @if (Model > 0)
+        {
+            <span class="badge rounded-pill bg-danger">@Model</span>
+            <span class="visually-hidden">unread</span>
+        }
+    </a>
+</li>

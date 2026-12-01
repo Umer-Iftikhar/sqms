@@ -1,0 +1,39 @@
+@model List<Sqms.Web.ViewModels.Notifications.NotificationViewModel>
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Notifications</h1>
+    @if (Model.Any(n => !n.IsRead))
+    {
+        <form asp-action="MarkAllRead" method="post">
+            <button type="submit" class="btn btn-sm btn-outline-primary">Mark all as read</button>
+        </form>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">No notifications yet. You will be told here when staff change the status of one of your queries.</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var n in Model)
+        {
+            @* Unread notifications are bold with a "New" badge. *@
+            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-start @(n.IsRead ? "" : "fw-semibold")"
+               asp-controller="Queries" asp-action="Details" asp-route-id="@n.QueryId">
+                <span>
+                    @if (!n.IsRead)
+                    {
+                        <span class="badge bg-danger me-2">New</span>
+                    }
+                    @n.Message
+                </span>
+                <small class="text-muted text-nowrap ms-3">@n.CreatedOn.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</small>
+            </a>
+        }
+    </div>
+}

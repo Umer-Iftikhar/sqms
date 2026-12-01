@@ -41,6 +41,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 builder.Services.AddScoped<QueryService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<NotificationService>();
 
 builder.Services.AddControllersWithViews();
 

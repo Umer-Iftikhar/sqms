@@ -317,6 +317,13 @@ public class QueryService
             return ServiceResult.NotFound();
         }
 
+        // Tell the student, unless the student made the change themselves (close/reopen).
+        if (!user.IsStudent)
+        {
+            AddStatusNotification(query);
+        }
+
+        // One SaveChanges: the status change and its notification are stored together.
         await _db.SaveChangesAsync();
         return ServiceResult.Ok();
     }
@@ -351,8 +358,24 @@ public class QueryService
         query.DepartmentId = departmentId;
         query.AssignedStaffId = null;
         query.Status = QueryStatus.Assigned;
+        AddStatusNotification(query);
         await _db.SaveChangesAsync();
         return ServiceResult.Ok();
+    }
+
+    // ---------- Notifications (bonus) ----------
+
+    // Adds (but does not save) a notification for the query's student about its new status.
+    // The caller's SaveChangesAsync stores it in the same transaction as the status change.
+    private void AddStatusNotification(Query query)
+    {
+        _db.Notifications.Add(new Notification
+        {
+            UserId = query.StudentId,
+            QueryId = query.Id,
+            Message = $"Your query \"{query.Title}\" is now {query.Status}.",
+            CreatedOn = DateTime.UtcNow
+        });
     }
 
     // ---------- Counts (dashboards) ----------

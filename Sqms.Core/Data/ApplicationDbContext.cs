@@ -15,6 +15,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Query> Queries => Set<Query>();
     public DbSet<QueryResponse> QueryResponses => Set<QueryResponse>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -88,6 +89,25 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
             // IsActive is computed in C#, not stored.
             entity.Ignore(t => t.IsActive);
+        });
+
+        // Notifications (bonus). Both FKs cascade: a notification is useless without its
+        // user or its query. There is only one cascade path from each table (Queries -> Users
+        // is Restrict), so SQL Server accepts it.
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.HasOne(n => n.User)
+                .WithMany()
+                .HasForeignKey(n => n.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(n => n.Query)
+                .WithMany()
+                .HasForeignKey(n => n.QueryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // The navbar badge counts a user's unread notifications on every page.
+            entity.HasIndex(n => new { n.UserId, n.IsRead });
         });
     }
 }
